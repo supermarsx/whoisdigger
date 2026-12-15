@@ -131,3 +131,8 @@ anyhow.workspace = true
 thiserror.workspace = true
 log.workspace = true
 env_logger = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+# Hickory's once_cell uses critical-section on Windows. The desktop app
+# supplies the std implementation; no provider is linked by that graph.
+critical-section = { version = "1.2.0", features = ["std"] }

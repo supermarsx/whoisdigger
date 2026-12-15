@@ -5692,6 +5692,7 @@ dependencies = [
  "anyhow",
  "chrono",
  "clap",
+ "critical-section",
  "csv",
  "env_logger",
  "futures",
