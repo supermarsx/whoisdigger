@@ -2,10 +2,35 @@ pub mod commands;
 pub mod state;
 pub mod support;
 
-use tauri::Manager;
+use tauri::{webview::PageLoadEvent, Manager, Runtime, Webview};
+
+fn packaged_smoke_enabled() -> bool {
+    let mut args = std::env::args_os().skip(1);
+    args.next().is_some_and(|arg| arg == "--ci-packaged-smoke") && args.next().is_none()
+}
+
+#[tauri::command]
+fn packaged_smoke_result<R: Runtime>(webview: Webview<R>, status: i32) -> Result<(), String> {
+    if !packaged_smoke_enabled() || webview.label() != "main" || !(80..=85).contains(&status) {
+        return Err("The packaged smoke check is not active.".to_string());
+    }
+    webview.app_handle().exit(status);
+    Ok(())
+}
 
 pub fn run() {
+    let packaged_smoke = packaged_smoke_enabled();
     tauri::Builder::default()
+        .on_page_load(move |webview, payload| {
+            if packaged_smoke
+                && webview.label() == "main"
+                && matches!(payload.event(), PageLoadEvent::Finished)
+                && payload.url().path() == "/html/mainPanel.html"
+                && webview.eval(include_str!("packaged-smoke.js")).is_err()
+            {
+                webview.app_handle().exit(86);
+            }
+        })
         .manage(state::AppData::new())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
@@ -86,6 +111,7 @@ pub fn run() {
             commands::ai::ai_suggest_with_settings,
             commands::ai::ai_download_model,
             commands::ai::ai_predict,
+            packaged_smoke_result,
             commands::wordlist::wordlist_transform
         ])
         .setup(|app| {
