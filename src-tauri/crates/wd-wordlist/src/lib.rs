@@ -1,5 +1,5 @@
 use rand::seq::SliceRandom;
-use rand::thread_rng;
+use rand::rng;
 use regex::Regex;
 use serde::Deserialize;
 use std::collections::HashSet;
@@ -100,7 +100,7 @@ pub fn sort_lines_reverse(lines: &[String]) -> Vec<String> {
 
 pub fn shuffle_lines(lines: &[String]) -> Vec<String> {
     let mut shuffled = lines.to_vec();
-    shuffled.shuffle(&mut thread_rng());
+    shuffled.shuffle(&mut rng());
     shuffled
 }
 

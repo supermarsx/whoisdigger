@@ -116,8 +116,7 @@ impl ProxyRotation {
         for _ in 0..list.len() {
             let entry_idx = match settings.multimode {
                 ProxyMultiMode::Random => {
-                    use rand::Rng;
-                    rand::thread_rng().gen_range(0..list.len())
+                    rand::random_range(0..list.len())
                 }
                 ProxyMultiMode::Ascending => {
                     let i = *idx;

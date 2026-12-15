@@ -39,12 +39,12 @@ jobs:
           else
             echo "Not publishing a superseded commit."
           fi
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.current.outputs.current == 'true'
         with:
           ref: ${{ github.event.workflow_run.head_sha }}
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.current.outputs.current == 'true'
         with:
           github-token: ${{ github.token }}
@@ -59,7 +59,7 @@ jobs:
           set -euo pipefail
           version=$(python3 scripts/release_verify.py candidate "$SOURCE_SHA")
           echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         if: steps.candidate.outputs.version != ''
         with:
           github-token: ${{ github.token }}

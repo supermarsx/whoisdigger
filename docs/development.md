@@ -8,9 +8,10 @@ nav_order: 6
 
 ## Prerequisites
 
-Install Node.js 20 or newer, npm, Rust, Git, and the
+Install Node.js 24.15 or newer in the 24.x LTS series, npm, Rust, Git, and the
 [Tauri 2 system prerequisites](https://v2.tauri.app/start/prerequisites/). These include the
-platform webview and native compiler tooling. Build on the target operating system when possible.
+platform webview and native compiler tooling. CI pins Rust 1.100.1 on all six native runners.
+Build on the target operating system when possible.
 
 ```sh
 git clone https://github.com/supermarsx/whoisdigger.git
@@ -49,6 +50,21 @@ cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin whoisd
 For frontend changes, `npm run dev` starts the watcher and Tauri. Templates live under
 `app/html/templates`, UI source under `app/ts`, locale JSON under `app/locales`, and
 Tauri commands under `src-tauri/src/tauri_app/commands`.
+
+## Companion UI
+
+The Next.js project in `ui/` is separate from the Bulma renderer shipped with Tauri.
+Use its own lockfile and check it separately:
+
+```sh
+cd ui
+npm ci
+npm run lint
+npm run build
+```
+
+The production export goes to `ui/out/`. The Tauri installer continues to use the renderer
+built from the repository root.
 
 ## CI and release lifecycle
 

@@ -35,7 +35,7 @@ pub async fn to_process(content: String, options: ProcessOptions) -> Result<Stri
         Some("asc") => lines.sort(),
         Some("desc") => lines.sort_by(|a, b| b.cmp(a)),
         Some("random") => {
-            let mut rng = rand::thread_rng();
+            let mut rng = rand::rng();
             lines.shuffle(&mut rng);
         }
         _ => {}

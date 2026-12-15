@@ -365,7 +365,15 @@ mod tests {
 
         db_cache_set(&path_str, "key", "data", None).unwrap();
 
-        let result = db_cache_get(&path_str, "key", Some(0)).unwrap();
+        // Use an already-expired timestamp rather than racing the millisecond clock.
+        Connection::open(&db_path)
+            .unwrap()
+            .execute(
+                "UPDATE cache SET timestamp = ?1 WHERE key = 'key'",
+                [Utc::now().timestamp_millis() - 60_000],
+            )
+            .unwrap();
+        let result = db_cache_get(&path_str, "key", Some(1_000)).unwrap();
         assert!(result.is_none());
 
         let _ = stdfs::remove_dir_all(&dir);

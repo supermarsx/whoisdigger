@@ -24,3 +24,5 @@ app/compiled-templates/
 
 # Test artifacts in crates
 src-tauri/crates/**/*.sqlite
+
+/ui/next-env.d.ts

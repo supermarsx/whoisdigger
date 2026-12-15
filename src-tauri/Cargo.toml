@@ -11,27 +11,27 @@ serde_json = "1"
 tokio = { version = "1", features = ["full"] }
 
 # Database
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44.0", features = ["bundled"] }
 chrono = { version = "0.4", features = ["serde"] }
 
 # Networking
-reqwest = { version = "0.12", features = ["json"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["charset", "http2", "json", "native-tls", "system-proxy"] }
 hickory-resolver = "0.26.4"
 
 # Text / regex
 regex = "1"
-html-escape = "0.2"
+html-escape = "0.3.1"
 
 # Utilities
-rand = "0.8"
+rand = "0.10.5"
 rayon = "1.10"
 zip = "9.9.0"
-walkdir = "2"
+walkdir = "3.1.1"
 csv = "1"
 idna = "1"
 publicsuffix = { version = "2", default-features = false }
-whois-rust = "1.5.1"
-thiserror = "1"
+whois-rust = "3.1.0"
+thiserror = "2.0.21"
 anyhow = "1"
 log = "0.4"
 tokio-postgres = "0.7"
@@ -79,7 +79,7 @@ edition = "2021"
 default-run = "whoisdigger-gui"
 
 [build-dependencies]
-tauri-build = { version = "2.0.0", features = [] }
+tauri-build = { version = "2.8.1", features = [] }
 
 [features]
 default = ["proxy-sqlite"]
@@ -100,10 +100,10 @@ wd-domain-intelligence = { workspace = true, optional = true }
 wd-domain-agentic = { workspace = true, optional = true }
 
 # Tauri and plugins
-tauri = { version = "2.0.0", features = ["test"] }
-tauri-plugin-fs = "2.0.0"
-tauri-plugin-shell = "2.0.0"
-tauri-plugin-dialog = "2.0.0"
+tauri = { version = "2.13.1", features = ["test"] }
+tauri-plugin-fs = "2.8.0"
+tauri-plugin-shell = "2.6.0"
+tauri-plugin-dialog = "2.9.0"
 
 # Serialization
 serde.workspace = true
@@ -125,7 +125,7 @@ csv.workspace = true
 rayon.workspace = true
 
 # CLI-specific
-indicatif = "0.17"
+indicatif = "0.18.6"
 clap = { version = "4", features = ["derive"] }
 anyhow.workspace = true
 thiserror.workspace = true

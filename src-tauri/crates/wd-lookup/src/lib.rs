@@ -5,7 +5,6 @@ use hickory_resolver::{
     TokioResolver,
 };
 use publicsuffix::Psl;
-use rand::Rng;
 use serde::{Deserialize, Serialize};
 use whois_rust::{WhoIs, WhoIsLookupOptions};
 
@@ -111,7 +110,7 @@ pub fn get_follow(settings: &LookupSettings) -> u64 {
         let min = rf.minimum_depth.unwrap_or(0);
         let max = rf.maximum_depth.unwrap_or(2);
         if max > min {
-            rand::thread_rng().gen_range(min..=max)
+            rand::random_range(min..=max)
         } else {
             min
         }
@@ -127,7 +126,7 @@ pub fn get_timeout(settings: &LookupSettings) -> u64 {
         let min = rt.minimum.unwrap_or(5000);
         let max = rt.maximum.unwrap_or(30000);
         if max > min {
-            rand::thread_rng().gen_range(min..=max)
+            rand::random_range(min..=max)
         } else {
             min
         }
@@ -143,7 +142,7 @@ pub fn get_time_between(settings: &LookupSettings) -> u64 {
         let min = rtb.minimum.unwrap_or(0);
         let max = rtb.maximum.unwrap_or(1000);
         if max > min {
-            rand::thread_rng().gen_range(min..=max)
+            rand::random_range(min..=max)
         } else {
             min
         }

@@ -31,3 +31,8 @@ src-tauri/gen/schemas/
 docs/_layouts/
 docs/search.json
 docs/assets/bulma-docs.css
+
+# Generated Next.js companion output.
+ui/.next/
+ui/out/
+ui/next-env.d.ts

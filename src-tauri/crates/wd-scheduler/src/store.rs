@@ -108,7 +108,8 @@ impl SchedulerStore {
     /// Count all jobs.
     pub fn count(&self) -> Result<usize, rusqlite::Error> {
         let conn = self.conn.lock().unwrap();
-        conn.query_row("SELECT COUNT(*) FROM jobs", [], |row| row.get(0))
+        let count = conn.query_row("SELECT COUNT(*) FROM jobs", [], |row| row.get::<_, i64>(0))?;
+        usize::try_from(count).map_err(|_| rusqlite::Error::IntegralValueOutOfRange(0, count))
     }
 }
 

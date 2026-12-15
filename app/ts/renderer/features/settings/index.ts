@@ -149,7 +149,7 @@ function buildEntries(obj: any, prefix: string, table: HTMLElement): void {
     } else {
       const path = prefix ? `${prefix}.${key}` : key;
       const id = `appSettings.${path}`;
-      let inputHtml = '';
+      let inputHtml: string;
       const enumVals = enumOptions[path];
       if (enumVals) {
         const opts = enumVals.map((v) => `<option value="${v}">${v}</option>`).join('');
