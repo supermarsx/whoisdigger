@@ -9,31 +9,34 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-interface SettingsProps {
-  onClose?: () => void;
+type SettingValue = string | number | boolean | null | SettingValue[] | Settings;
+type Settings = { [name: string]: SettingValue };
+
+function isSettings(value: SettingValue | undefined): value is Settings {
+  return value != null && typeof value === 'object' && !Array.isArray(value);
 }
 
-export default function SettingsPanel({ onClose }: SettingsProps) {
-  const [settings, setSettings] = useState<any>(null);
+export default function SettingsPanel() {
+  const [settings, setSettings] = useState<Settings | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveTab] = useState('lookupGeneral');
 
   useEffect(() => {
-    loadSettings();
+    const loadSettings = async () => {
+      try {
+        const data = await invoke<string>('settings_load', { filename: 'settings.json' });
+        const parsed: SettingValue = JSON.parse(data);
+        if (isSettings(parsed)) setSettings(parsed);
+      } catch (err) {
+        console.error('Failed to load settings:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    void loadSettings();
   }, []);
 
-  const loadSettings = async () => {
-    try {
-      const data = await invoke<string>('settings_load', { filename: 'settings.json' });
-      setSettings(JSON.parse(data));
-    } catch (err) {
-      console.error('Failed to load settings:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const saveSettings = async (newSettings: any) => {
+  const saveSettings = async (newSettings: Settings) => {
     try {
       await invoke('settings_save', {
         filename: 'settings.json',
@@ -45,13 +48,15 @@ export default function SettingsPanel({ onClose }: SettingsProps) {
     }
   };
 
-  const handleUpdate = (path: string, value: any) => {
+  const handleUpdate = (path: string, value: SettingValue) => {
     const keys = path.split('.');
     const updated = { ...settings };
     let current = updated;
     for (let i = 0; i < keys.length - 1; i++) {
-      current[keys[i]] = { ...current[keys[i]] };
-      current = current[keys[i]];
+      const nested = current[keys[i]];
+      const child: Settings = isSettings(nested) ? { ...nested } : {};
+      current[keys[i]] = child;
+      current = child;
     }
     current[keys[keys.length - 1]] = value;
     saveSettings(updated);
@@ -61,9 +66,8 @@ export default function SettingsPanel({ onClose }: SettingsProps) {
     return <div className="p-8 text-center text-zinc-500">Loading configurations...</div>;
   if (!settings) return <div className="p-8 text-center text-red-500">Error loading settings.</div>;
 
-  const categories = Object.keys(settings).filter(
-    (k) => typeof settings[k] === 'object' && !Array.isArray(settings[k])
-  );
+  const categories = Object.keys(settings).filter((key) => isSettings(settings[key]));
+  const section = settings[activeCategory];
 
   return (
     <div className="flex flex-col h-full gap-6 animate-in fade-in duration-500">
@@ -96,9 +100,9 @@ export default function SettingsPanel({ onClose }: SettingsProps) {
         {/* Content */}
         <div className="flex-1 bg-zinc-900/50 border border-zinc-800 rounded-2xl p-6 overflow-y-auto custom-scrollbar">
           <div className="space-y-6">
-            {Object.entries(settings[activeCategory]).map(([key, value]) => {
+            {Object.entries(isSettings(section) ? section : {}).map(([key, value]) => {
               const path = `${activeCategory}.${key}`;
-              if (typeof value === 'object' && !Array.isArray(value)) return null; // Skip deep nested for now
+              if (value === null || isSettings(value)) return null; // Skip deep nested for now
 
               return (
                 <div key={key} className="flex flex-col gap-2">
@@ -124,7 +128,7 @@ export default function SettingsPanel({ onClose }: SettingsProps) {
                     ) : (
                       <input
                         type={typeof value === 'number' ? 'number' : 'text'}
-                        value={value as any}
+                        value={Array.isArray(value) ? String(value) : value}
                         onChange={(e) =>
                           handleUpdate(
                             path,

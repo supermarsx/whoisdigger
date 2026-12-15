@@ -375,7 +375,7 @@ describe('Stats workflow', () => {
 describe('Monitor workflow', () => {
   test('start → lookup multiple → stop', async () => {
     invokeMock.mockResolvedValueOnce(undefined);
-    await monitorStart();
+    await monitorStart(['example.com'], 60000);
 
     invokeMock.mockResolvedValueOnce({ status: 'up', latency: 50 });
     const result1 = await monitorLookup('a.com');
@@ -399,7 +399,7 @@ describe('Monitor workflow', () => {
     await listen('monitor:update', handler);
 
     invokeMock.mockResolvedValueOnce(undefined);
-    await monitorStart();
+    await monitorStart(['example.com'], 60000);
 
     invokeMock.mockResolvedValueOnce(undefined);
     await monitorStop();

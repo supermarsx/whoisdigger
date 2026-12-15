@@ -1,11 +1,9 @@
 import { qs, on } from '../../../utils/dom.js';
 import { historyGetFiltered, historyClear } from '../../../common/bridge/history.js';
-import { monitorStart, monitorStop } from '../../../common/bridge/monitor.js';
 import { listen } from '../../../common/bridge/core.js';
 import type { HistoryPageResult } from '../../../common/bridge/types.js';
 import { debugFactory } from '../../../common/logger.js';
 import { IpcChannel } from '../../../common/ipcChannels.js';
-import DomainStatus from '../../../common/status.js';
 
 const debug = debugFactory('renderer.features.history');
 debug('loaded');
@@ -141,15 +139,6 @@ document.addEventListener('DOMContentLoaded', () => {
   void on('click', '#clearHistory', async () => {
     await historyClear();
     loadHistory();
-  });
-  void on('click', '#monitorStart', async () => {
-    await monitorStart();
-  });
-  void on('click', '#monitorStop', async () => {
-    await monitorStop();
-  });
-  void listen<{ domain: string; status: DomainStatus }>('monitor:update', ({ domain, status }) => {
-    debug(`Monitor update for ${domain}: ${status}`);
   });
   void listen('bulk:result', () => loadHistory());
   void listen(IpcChannel.BulkwhoisExportCancel, () => loadHistory());

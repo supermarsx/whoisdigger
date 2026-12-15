@@ -30,3 +30,4 @@ app/vendor/fontawesome.js
 src-tauri/gen/schemas/
 docs/_layouts/
 docs/search.json
+docs/assets/bulma-docs.css

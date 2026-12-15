@@ -95,7 +95,7 @@ const defaultLocale = JSON.parse(fs.readFileSync(path.join(localeDir, 'en.json')
 Handlebars.registerHelper('t', (k) => defaultLocale[k] || k);
 
 for (const file of fs.readdirSync(partialDir)) {
-  if (file === 'mainPanel.js' || !file.endsWith('.js')) continue;
+  if (file === 'mainPanel.js' || file === '_partials.js' || !file.endsWith('.js')) continue;
   const specPath = path.join(partialDir, file);
   const spec = (await import(pathToFileURL(specPath).href)).default;
   const partialName = path.basename(file, '.js');

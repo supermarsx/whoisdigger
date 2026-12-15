@@ -17,7 +17,18 @@ interface BulkResult {
   status: string;
   data?: string;
   error?: string;
-  params?: any;
+  params?: unknown;
+}
+
+interface HistoryEntry {
+  domain: string;
+  status: string;
+  timestamp: string | number;
+}
+
+interface BulkProgress {
+  sent: number;
+  total: number;
 }
 
 export default function Home() {
@@ -35,10 +46,10 @@ export default function Home() {
   const [isBulkRunning, setIsBulkRunning] = useState(false);
 
   // History State
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<HistoryEntry[]>([]);
 
   useEffect(() => {
-    const unlisten = listen('bulk:status', (event: any) => {
+    const unlisten = listen<BulkProgress>('bulk:status', (event) => {
       setBulkProgress(event.payload);
     });
     return () => {
@@ -115,7 +126,7 @@ export default function Home() {
 
   const fetchHistory = async () => {
     try {
-      const data = await invoke<any[]>('db_gui_history_get', {
+      const data = await invoke<HistoryEntry[]>('db_gui_history_get', {
         limit: 50
       });
       setHistory(data);

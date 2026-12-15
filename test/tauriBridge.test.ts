@@ -560,8 +560,11 @@ describe('Stats commands', () => {
 
 describe('Monitor commands', () => {
   test('monitorStart invokes monitor_start', async () => {
-    await monitorStart();
-    expect(invokeMock).toHaveBeenCalledWith('monitor_start', undefined);
+    await monitorStart(['example.com'], 60000);
+    expect(invokeMock).toHaveBeenCalledWith('monitor_start', {
+      domains: ['example.com'],
+      intervalMs: 60000
+    });
   });
 
   test('monitorStop invokes monitor_stop', async () => {

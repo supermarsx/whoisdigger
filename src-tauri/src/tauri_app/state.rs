@@ -12,7 +12,7 @@ pub struct StatsWatcher {
 }
 
 pub struct MonitorState {
-    pub active: bool,
+    pub worker: Option<tokio::task::JoinHandle<()>>,
     pub cancel_token: Option<tokio::sync::oneshot::Sender<()>>,
 }
 
@@ -37,7 +37,7 @@ impl AppData {
             stats_watchers: Mutex::new(HashMap::new()),
             next_watcher_id: Mutex::new(1),
             monitor: AsyncMutex::new(MonitorState {
-                active: false,
+                worker: None,
                 cancel_token: None,
             }),
             bulk_state: Arc::new(AsyncMutex::new(BulkLookupState {

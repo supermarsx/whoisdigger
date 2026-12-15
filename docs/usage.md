@@ -36,8 +36,11 @@ exported by WhoisDigger when troubleshooting compatibility. See
 
 ## Monitor and history
 
-- **Monitor** keeps a local watch list in the desktop app. Automatic polling is incomplete in
-  the current Tauri app; use a manual lookup to confirm a status.
+- **Monitor** in Bulk Analyser checks the watch list while the desktop app is running. Add up to
+  250 domain names, set the interval (5,000–3,600,000 milliseconds), and choose **Start**. The first
+  round runs immediately and checks one name at a time; the interval starts after the round
+  finishes. **Stop** lets the current request finish and discards its result. Use Punycode for
+  international names. A status change isn't a guarantee of registration availability.
 - **History** displays recorded lookups for the active profile. **Clear history** removes the
   records from that history database. Export or back up useful records first.
 - **Options** manages settings, named profiles, and local data. The extended menu also exposes

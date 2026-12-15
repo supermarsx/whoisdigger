@@ -78,7 +78,6 @@
     "cssnano": "^7.1.0",
     "eslint": "^9.31.0",
     "eslint-config-prettier": "^10.1.8",
-    "istanbul-merge": "^2.0.0",
     "jest": "^30.0.5",
     "jest-environment-jsdom": "^30.0.5",
     "postcss": "^8.5.6",

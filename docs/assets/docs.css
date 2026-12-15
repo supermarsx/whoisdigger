@@ -1,27 +1,26 @@
 :root {
   color-scheme: light dark;
-  --bg: #f8fafc;
-  --panel: #ffffff;
-  --ink: #17252d;
-  --muted: #475569;
-  --line: #cbd5e1;
-  --accent: #115e59;
-  --active: #e2f2ef;
-  --code: #e9eff3;
+  --bg: var(--bulma-scheme-main-ter, #f5f6f7);
+  --panel: var(--bulma-scheme-main, #fff);
+  --ink: var(--bulma-text-strong, #363636);
+  --muted: #4a4a4a;
+  --line: #d3d9e3;
+  --accent: #245ab0;
+  --active: #e9f1ff;
+  --code: #eef0f4;
+  --wd-radius-md: 8px;
+  --wd-panel-shadow: 0 3px 10px 0 rgb(0 0 0 / 12.5%);
   font:
     16px/1.6 system-ui,
     sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #10191e;
-    --panel: #162329;
-    --ink: #e6edf2;
-    --muted: #a7bac8;
-    --line: #364c57;
-    --accent: #9ce8d8;
-    --active: #233d40;
-    --code: #26363f;
+    --muted: #bcc7d6;
+    --line: #424a59;
+    --accent: #a6c5ff;
+    --active: #293d5c;
+    --code: #282f3a;
   }
 }
 * {
@@ -54,32 +53,50 @@ a:hover {
   transform: none;
 }
 .site-header {
-  border-bottom: 1px solid var(--line);
+  display: block;
   background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  box-shadow: var(--wd-panel-shadow);
 }
 .top {
   max-width: 76rem;
   margin: auto;
-  padding: 1rem clamp(1rem, 3vw, 2rem);
+  padding: 0.6rem clamp(1rem, 3vw, 2rem);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
 }
-.brand {
+.site-header .brand {
   display: inline-flex;
   gap: 0.55rem;
   align-items: center;
-  font-weight: 750;
   color: var(--ink);
   text-decoration: none;
+  padding: 0;
 }
-.brand span {
-  font-size: 0.75rem;
+.wordmark {
+  font:
+    800 clamp(1rem, 3vw, 1.3rem) / 1.2 Cousine,
+    ui-monospace,
+    monospace;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.wordmark::before {
+  content: '_';
   color: var(--accent);
-  border: 1px solid var(--line);
-  padding: 0 0.45rem;
+}
+.site-header .tag {
+  background: var(--active);
+  color: var(--accent);
+}
+.site-header .button {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--accent);
+  text-decoration: none;
 }
 .shell {
   max-width: 76rem;
@@ -90,10 +107,12 @@ a:hover {
   padding: clamp(1rem, 3vw, 2rem);
   align-items: start;
 }
-.sidebar {
+.sidebar.box {
   padding: 0.8rem;
   background: var(--panel);
   border: 1px solid var(--line);
+  border-radius: var(--wd-radius-md);
+  box-shadow: var(--wd-panel-shadow);
 }
 .sidebar ul {
   padding: 0;
@@ -106,17 +125,21 @@ a:hover {
 .sidebar a {
   display: block;
   padding: 0.3rem 0.55rem;
+  color: var(--accent);
+  border-radius: var(--bulma-radius-small);
   text-decoration: none;
 }
 .sidebar a:hover {
+  background: var(--active);
   text-decoration: underline;
 }
 .sidebar a[aria-current='page'] {
   background: var(--active);
+  color: var(--ink);
   font-weight: 700;
   border-inline-start: 0.2rem solid var(--accent);
 }
-.nav-title,
+.sidebar .menu-label,
 .search label {
   color: var(--muted);
   font-size: 0.8rem;
@@ -128,13 +151,19 @@ a:hover {
   padding-bottom: 0.7rem;
   border-bottom: 1px solid var(--line);
 }
-.search input {
-  font: inherit;
+.search .input {
   width: 100%;
-  padding: 0.42rem 0.55rem;
+  margin-top: 0.25rem;
   background: var(--bg);
   color: var(--ink);
-  border: 1px solid var(--line);
+  border-color: var(--line);
+}
+.search .input::placeholder {
+  color: var(--muted);
+}
+.search .input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 .search p {
   margin: 0.35rem 0.55rem 0;
@@ -169,6 +198,8 @@ a:hover {
   max-width: 100%;
   height: auto;
   border: 1px solid var(--line);
+  border-radius: var(--wd-radius-md);
+  box-shadow: var(--wd-panel-shadow);
 }
 .content table {
   display: block;
@@ -193,6 +224,7 @@ a:hover {
   border: 1px solid var(--line);
   background: var(--code);
   overflow-wrap: normal;
+  border-radius: var(--bulma-radius-small);
 }
 .content code {
   font-family: ui-monospace, monospace;
@@ -221,7 +253,7 @@ footer {
   .shell {
     display: block;
   }
-  .sidebar {
+  .sidebar.box {
     margin-bottom: 1.4rem;
   }
   .sidebar nav ul {

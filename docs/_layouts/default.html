@@ -7,31 +7,32 @@
   <title>{{ page.title | escape }} · {{ site.title | escape }}</title>
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   <link rel="icon" type="image/png" href="{{ '/assets/favicon.png' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/bulma-docs.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}">
   <script defer src="{{ '/assets/search.js' | relative_url }}"></script>
 </head>
 <body>
   <a class="skip" href="#content">Skip to content</a>
-  <header class="site-header">
+  <header class="site-header navbar">
     <div class="top">
-      <a class="brand" href="{{ '/' | relative_url }}"><img alt="" src="{{ '/assets/favicon.png' | relative_url }}" width="30" height="30"> WhoisDigger <span>Docs</span></a>
-      <a href="https://github.com/supermarsx/whoisdigger">GitHub <span aria-hidden="true">↗</span></a>
+      <a class="brand navbar-item" aria-label="WhoisDigger documentation home" href="{{ '/' | relative_url }}"><img alt="" src="{{ '/assets/favicon.png' | relative_url }}" width="30" height="30"><span class="wordmark">WhoisDigger</span><span class="tag is-link is-light">Docs</span></a>
+      <a class="button is-small" href="https://github.com/supermarsx/whoisdigger">GitHub <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <div class="shell">
-    <aside class="sidebar" aria-label="Documentation navigation">
+    <aside class="sidebar box" aria-label="Documentation navigation">
       <div class="search" data-search-index="{{ '/search.json' | relative_url }}" hidden>
         <label for="docs-search">Search docs</label>
-        <input id="docs-search" type="search" placeholder="CLI, RDAP, exports…" autocomplete="off">
+        <input id="docs-search" class="input is-small" type="search" placeholder="CLI, RDAP, exports…" autocomplete="off">
         <p id="search-status" role="status"></p>
         <ul id="search-results" aria-label="Search results"></ul>
       </div>
-      <nav aria-label="Guides">
-        <p class="nav-title">Guides</p>
-        <ul>
+      <nav class="menu" aria-label="Guides">
+        <p class="menu-label">Guides</p>
+        <ul class="menu-list">
           {% assign guides = site.pages | where_exp: "guide", "guide.nav_order != nil" | sort: "nav_order" %}
           {% for guide in guides %}
-            <li><a href="{{ guide.url | relative_url }}"{% if page.url == guide.url %} aria-current="page"{% endif %}>{{ guide.title | escape }}</a></li>
+            <li><a href="{{ guide.url | relative_url }}"{% if page.url == guide.url %} class="is-active" aria-current="page"{% endif %}>{{ guide.title | escape }}</a></li>
           {% endfor %}
         </ul>
       </nav>

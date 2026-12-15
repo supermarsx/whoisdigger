@@ -169,12 +169,16 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "Setup failed: $($install.ExitCode)" }
           $app = Get-ChildItem $dir -Filter 'whoisdigger*.exe' | Where-Object Name -NotMatch 'cli' | Select-Object -First 1
           if (-not $app) { throw 'Installed GUI executable missing' }
+          # Use a loopback-only debug endpoint on this ephemeral Windows runner.
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-address=127.0.0.1 --remote-debugging-port=9223'
           $process = Start-Process $app.FullName -WorkingDirectory $env:RUNNER_TEMP -PassThru
           try {
-            Start-Sleep -Seconds 10
+            node scripts/smoke-webview.mjs
+            if ($LASTEXITCODE -ne 0) { throw 'Packaged renderer check failed' }
             if ($process.HasExited) { throw "GUI exited during startup: $($process.ExitCode)" }
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+            Remove-Item Env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS
           }
       - name: Smoke-test macOS bundle launch
         if: runner.os == 'macOS'

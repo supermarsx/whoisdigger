@@ -1,5 +1,9 @@
-use hickory_resolver::config::*;
-use hickory_resolver::TokioAsyncResolver;
+use hickory_resolver::{
+    config::{ResolverConfig, GOOGLE},
+    net::runtime::TokioRuntimeProvider,
+    proto::rr::RecordType,
+    TokioResolver,
+};
 use publicsuffix::Psl;
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -206,10 +210,18 @@ pub async fn perform_lookup_with_settings(
 
 /// Check if a domain has NS records via DNS resolution.
 pub async fn dns_lookup(domain: &str) -> Result<bool, String> {
-    let resolver = TokioAsyncResolver::tokio(ResolverConfig::default(), ResolverOpts::default());
+    let resolver = TokioResolver::builder_with_config(
+        ResolverConfig::udp_and_tcp(&GOOGLE),
+        TokioRuntimeProvider::default(),
+    )
+    .build()
+    .map_err(|error| error.to_string())?;
 
     match resolver.ns_lookup(domain).await {
-        Ok(ns) => Ok(ns.into_iter().next().is_some()),
+        Ok(ns) => Ok(ns
+            .answers()
+            .iter()
+            .any(|record| record.record_type() == RecordType::NS)),
         Err(_) => Ok(false),
     }
 }

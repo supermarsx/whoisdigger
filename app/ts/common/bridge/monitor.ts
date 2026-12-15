@@ -5,8 +5,8 @@
 
 import { tauriInvoke } from './_invoke.js';
 
-export function monitorStart(): Promise<void> {
-  return tauriInvoke('monitor_start');
+export function monitorStart(domains: string[], intervalMs: number): Promise<void> {
+  return tauriInvoke('monitor_start', { domains, intervalMs });
 }
 
 export function monitorStop(): Promise<void> {

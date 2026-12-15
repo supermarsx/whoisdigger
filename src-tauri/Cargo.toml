@@ -16,7 +16,7 @@ chrono = { version = "0.4", features = ["serde"] }
 
 # Networking
 reqwest = { version = "0.12", features = ["json"] }
-hickory-resolver = "0.24"
+hickory-resolver = "0.26.4"
 
 # Text / regex
 regex = "1"
@@ -25,7 +25,7 @@ html-escape = "0.2"
 # Utilities
 rand = "0.8"
 rayon = "1.10"
-zip = "2"
+zip = "9.9.0"
 walkdir = "2"
 csv = "1"
 idna = "1"
