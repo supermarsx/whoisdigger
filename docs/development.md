@@ -65,7 +65,7 @@ configured to produce, not what is already downloadable:
 Treat the workflow as the source of truth for successful jobs and artifacts. Check the
 native jobs and smoke results separately from frontend checks and the Pages deployment.
 
-The [rolling release workflow](https://github.com/supermarsx/whoisdigger/actions/workflows/rolling-release.yml)
+The [automatic release workflow](https://github.com/supermarsx/whoisdigger/actions/workflows/release.yml)
 uses versions in the form `1.YY.N` (Git tag `v1.YY.N`): `YY` is the two-digit UTC calendar year and `N` is
 the release sequence for that year. The package version is applied at build time, rather
 than committed back to the source files. A release must come from a green commit that is still
