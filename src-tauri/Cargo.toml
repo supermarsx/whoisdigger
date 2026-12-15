@@ -25,7 +25,7 @@ html-escape = "0.2"
 # Utilities
 rand = "0.8"
 rayon = "1.10"
-zip = "2"
+zip = "9"
 walkdir = "2"
 csv = "1"
 idna = "1"
