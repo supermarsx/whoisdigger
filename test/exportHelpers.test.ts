@@ -12,7 +12,7 @@ describe('ExportOptions interface', () => {
       domains: 'all',
       errors: 'include',
       information: 'full',
-      whoisreply: 'yes',
+      whoisreply: 'yes'
     };
     expect(opts.filetype).toBe('csv');
     expect(opts.domains).toBe('all');
@@ -27,7 +27,7 @@ describe('ExportOptions interface', () => {
       domains: '',
       errors: '',
       information: '',
-      whoisreply: 'no',
+      whoisreply: 'no'
     };
     expect(opts.filetype).toBe('txt');
   });
@@ -38,7 +38,7 @@ describe('ExportOptions interface', () => {
       domains: 'available',
       errors: 'exclude',
       information: 'minimal',
-      whoisreply: 'yes',
+      whoisreply: 'yes'
     };
     expect(opts.whoisreply).toBe('yes');
   });

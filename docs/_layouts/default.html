@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="{{ page.description | default: site.description | escape }}">
+  <title>{{ page.title | escape }} · {{ site.title | escape }}</title>
+  <link rel="canonical" href="{{ page.url | absolute_url }}">
+  <link rel="icon" type="image/png" href="{{ '/assets/favicon.png' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/docs.css' | relative_url }}">
+  <script defer src="{{ '/assets/search.js' | relative_url }}"></script>
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="top">
+      <a class="brand" href="{{ '/' | relative_url }}"><img alt="" src="{{ '/assets/favicon.png' | relative_url }}" width="30" height="30"> WhoisDigger <span>Docs</span></a>
+      <a href="https://github.com/supermarsx/whoisdigger">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <div class="shell">
+    <aside class="sidebar" aria-label="Documentation navigation">
+      <div class="search" data-search-index="{{ '/search.json' | relative_url }}" hidden>
+        <label for="docs-search">Search docs</label>
+        <input id="docs-search" type="search" placeholder="CLI, RDAP, exports…" autocomplete="off">
+        <p id="search-status" role="status"></p>
+        <ul id="search-results" aria-label="Search results"></ul>
+      </div>
+      <nav aria-label="Guides">
+        <p class="nav-title">Guides</p>
+        <ul>
+          {% assign guides = site.pages | where_exp: "guide", "guide.nav_order != nil" | sort: "nav_order" %}
+          {% for guide in guides %}
+            <li><a href="{{ guide.url | relative_url }}"{% if page.url == guide.url %} aria-current="page"{% endif %}>{{ guide.title | escape }}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </aside>
+    <main id="content" class="content" tabindex="-1">
+      {{ content }}
+      <footer><a href="https://github.com/supermarsx/whoisdigger/issues">Report a problem</a><span aria-hidden="true"> · </span><a href="https://github.com/supermarsx/whoisdigger/releases">Releases</a></footer>
+    </main>
+  </div>
+</body>
+</html>

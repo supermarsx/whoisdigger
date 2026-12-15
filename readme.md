@@ -1,50 +1,67 @@
 # WhoisDigger
 
-**Look up one domain or work through a whole shortlist.** WhoisDigger is a desktop app for bulk WHOIS and DNS lookups, with a Rust backend and a Tauri 2 interface.
+**One domain or a whole shortlist.** WhoisDigger is a desktop toolkit for domain research, bulk
+lookups, and working with results. The current app uses a Tauri 2 interface and a Rust backend.
 
-[![Download preview](https://img.shields.io/badge/Download-legacy%20preview-2563eb?style=for-the-badge)](https://github.com/supermarsx/whoisdigger/releases/tag/0.0.4)
-[![Get the source](https://img.shields.io/badge/Get%20the-source-334155?style=for-the-badge)](https://github.com/supermarsx/whoisdigger/archive/refs/heads/master.zip)
-
-[![CI](https://github.com/supermarsx/whoisdigger/actions/workflows/node.js.yml/badge.svg?branch=master)](https://github.com/supermarsx/whoisdigger/actions/workflows/node.js.yml)
-[![Release downloads](https://img.shields.io/github/downloads/supermarsx/whoisdigger/total)](https://github.com/supermarsx/whoisdigger/releases)
-[![Stars](https://img.shields.io/github/stars/supermarsx/whoisdigger)](https://github.com/supermarsx/whoisdigger/stargazers)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](license.md)
+[![Docs](https://img.shields.io/badge/docs-read%20the%20guide-2563eb?style=flat-square)](https://supermarsx.github.io/whoisdigger/)
+[![CI](https://img.shields.io/github/actions/workflow/status/supermarsx/whoisdigger/node.js.yml?branch=master&style=flat-square)](https://github.com/supermarsx/whoisdigger/actions/workflows/node.js.yml)
+[![Downloads](https://img.shields.io/github/downloads/supermarsx/whoisdigger/total?style=flat-square)](https://github.com/supermarsx/whoisdigger/releases)
+[![Stars](https://img.shields.io/github/stars/supermarsx/whoisdigger?style=flat-square)](https://github.com/supermarsx/whoisdigger/stargazers)
+[![License: MIT](https://img.shields.io/badge/license-MIT-334155?style=flat-square)](license.md)
 
 ![Screenshot of the WhoisDigger desktop app](https://github.com/user-attachments/assets/4879093d-73a6-4bc8-b1d3-87b0f1bbc007)
 
 ## Quick start
 
-- **Try the published preview.** [Windows (32-bit ZIP)](https://github.com/supermarsx/whoisdigger/releases/download/0.0.4/whoisdigger-win32-ia32.zip) and [Linux (x64 ZIP)](https://github.com/supermarsx/whoisdigger/releases/download/0.0.4/whoisdigger-linux-x64.zip) are available. These are older prerelease builds, not packages of the current Tauri code.
-- **Try the current code.** [Build from source](docs/usage.md#build-from-source). The Releases page does not currently have a packaged Tauri build.
+[![Releases](https://img.shields.io/badge/releases-view%20downloads-2563eb?style=flat-square)](https://github.com/supermarsx/whoisdigger/releases)
+[![Source ZIP](https://img.shields.io/badge/source-download%20ZIP-334155?style=flat-square)](https://github.com/supermarsx/whoisdigger/archive/refs/heads/master.zip)
 
-In the app, start with a single domain to see the raw WHOIS response. For a shortlist, use bulk lookup: enter candidates manually or load a wordlist, then review and export the results. The [sample lists](sample_lists/) are useful for checking the import format; start with a tiny list for live lookups.
+The public **0.0.4 preview is the older Electron app**, not the current Tauri build. To run the
+current app before a stable Tauri package is published, [build from source](docs/development.md). Once the
+[build prerequisites](docs/development.md#prerequisites) are installed, this starts the current app:
 
-## What it does
+```sh
+git clone https://github.com/supermarsx/whoisdigger.git && cd whoisdigger && npm ci && npm start
+```
 
-| Task                              | Use                                                                                                 |
-| --------------------------------- | --------------------------------------------------------------------------------------------------- |
-| Inspect a domain                  | Single WHOIS lookup with the raw response alongside the interpreted result.                         |
-| Work through a shortlist          | Bulk WHOIS with wordlist import and configurable request settings.                                  |
-| Check DNS delegation              | DNS sweep looks for nameserver records. Useful for triage, not proof that a name can be registered. |
-| Review previous results           | Import CSV into the bulk results analyser.                                                          |
-| Work with internationalised names | IDNA/Punycode handling and Public Suffix List filtering.                                            |
+**Windows x64 (PowerShell)** and **Linux x64 (shell)** release installers:
 
-### Availability and privacy
+```powershell
+irm https://raw.githubusercontent.com/supermarsx/whoisdigger/master/scripts/install.ps1 | iex
+```
 
-No nameserver records does **not** mean a domain is available. Registration data can also be redacted, rate-limited, or inconclusive. Confirm availability with a registrar before relying on a result, and keep bulk requests within the provider's limits.
+```sh
+curl -fsSL https://raw.githubusercontent.com/supermarsx/whoisdigger/master/scripts/install.sh | sh
+```
 
-Lookups run from your machine rather than through a hosted WhoisDigger service. The WHOIS servers, RDAP services, DNS resolvers, and any proxy you configure can still see the queries they handle. Optional local caching can retain results on disk.
+These helpers require a compatible stable release with an asset SHA-256 digest. If there isn't
+one, they stop without running anything. Prefer to review scripts before piping them to a shell?
+See [installation and verification](docs/install.md).
 
-## More documentation
+## First lookup
 
-- [Command-line reference, settings, and source builds](docs/usage.md)
-- [Contributing](contributing.md)
+1. Open **Simple whois** and enter `example.com`. Compare the displayed status with the raw reply.
+2. Open **Bulk whois** and paste a few candidates or load a small [sample list](sample_lists/).
+3. Review, then export the results. Reopen a results CSV with **Bulk Analyser** in the extended menu.
 
-## Contribute
+## What you can do
 
-See [contributing.md](contributing.md) or [open an issue](https://github.com/supermarsx/whoisdigger/issues) with your platform, app version, and a small example. Remove private search terms or personal information from any logs or raw responses you share.
+- Inspect WHOIS responses and compare registration clues.
+- Check candidate names from a short list or combine words with TLDs.
+- Use DNS delegation as a signal, not as evidence that you can register a domain.
+- Revisit saved history, analyse an export, or keep separate local profiles.
+- Run WHOIS, DNS, or RDAP [from the Rust CLI](docs/cli.md).
 
-If WhoisDigger helped, [star the repo](https://github.com/supermarsx/whoisdigger/stargazers) or [send it to a friend](https://github.com/supermarsx/whoisdigger).
+## Docs
+
+[Desktop workflows](docs/usage.md) · [Settings and privacy](docs/settings.md) ·
+[Troubleshooting](docs/troubleshooting.md) · [Build and development](docs/development.md)
+
+## Share or contribute
+
+Found it useful? [Star the repo](https://github.com/supermarsx/whoisdigger/stargazers) or [share it with a friend](https://github.com/supermarsx/whoisdigger).
+For a bug report, include your app version, platform, and a small example with private names and
+credentials removed. See [Contributing](contributing.md) and [Issues](https://github.com/supermarsx/whoisdigger/issues).
 
 ## License
 

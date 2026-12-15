@@ -126,21 +126,71 @@ mod tests {
         assert!(stats.size > 0);
     }
 
-    #[tokio::test]
-    async fn test_compute_stats_with_real_config() {
-        let dir = std::env::temp_dir().join("wd_test_stats");
-        let _ = fs::create_dir_all(&dir);
-        let cfg_path = dir.join("test_config.json");
-        fs::write(&cfg_path, r#"{"test": true}"#).unwrap();
+    struct Fixture(std::path::PathBuf);
 
+    impl Fixture {
+        fn new() -> Self {
+            use std::sync::atomic::{AtomicUsize, Ordering};
+            static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
+            let dir = std::env::temp_dir().join(format!(
+                "whoisdigger-stats-{}-{}",
+                std::process::id(),
+                NEXT_ID.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir(&dir).unwrap();
+            Self(dir)
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[tokio::test]
+    async fn test_compute_stats_refreshes_config_and_data_sizes() {
+        let fixture = Fixture::new();
+        let data = fixture.0.join("data");
+        let config = fixture.0.join("config.json");
+        fs::create_dir(&data).unwrap();
+        fs::write(&config, b"initial").unwrap();
+
+        let read = || {
+            compute_stats_internal(
+                config.to_string_lossy().into_owned(),
+                data.to_string_lossy().into_owned(),
+            )
+        };
+        let first = read().await;
+        assert!(first.loaded && first.read_write);
+        assert!(first.mtime.is_some());
+        assert_eq!(first.config_path, config.to_string_lossy());
+        assert_eq!(first.data_path, data.to_string_lossy());
+        assert_eq!(first.config_size, 7);
+        assert_eq!(first.size, 0);
+
+        fs::write(data.join("entry"), b"hello").unwrap();
+        fs::write(&config, b"updated config").unwrap();
+        let refreshed = read().await;
+        assert_eq!(refreshed.config_size, 14);
+        assert_eq!(refreshed.size, 5);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn test_compute_stats_ignores_file_symlinks_and_directory_cycles() {
+        let fixture = Fixture::new();
+        let data = fixture.0.join("data");
+        fs::create_dir(&data).unwrap();
+        fs::write(data.join("entry"), b"hello").unwrap();
+        std::os::unix::fs::symlink(data.join("entry"), data.join("file-link")).unwrap();
+        std::os::unix::fs::symlink(&data, data.join("cycle")).unwrap();
         let stats = compute_stats_internal(
-            cfg_path.to_string_lossy().to_string(),
-            dir.to_string_lossy().to_string(),
+            fixture.0.join("config.json").to_string_lossy().into_owned(),
+            data.to_string_lossy().into_owned(),
         )
         .await;
-
-        assert!(stats.loaded);
-        assert_eq!(stats.config_size, 14);
-        assert!(stats.read_write);
+        assert_eq!(stats.size, 5);
     }
 }

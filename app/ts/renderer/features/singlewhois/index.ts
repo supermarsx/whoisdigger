@@ -55,7 +55,7 @@ async function handleResults(domainResults: string) {
   domainResults = domainResults.replace(/:\t{1,2}/g, ': ');
 
   // Parse via backend instead of local parser.ts
-  domainResultsJSON = await whoisParse(domainResults) as Record<string, unknown>;
+  domainResultsJSON = (await whoisParse(domainResults)) as Record<string, unknown>;
 
   // Check domain status
   domainName =
@@ -64,11 +64,7 @@ async function handleResults(domainResults: string) {
     '';
 
   domainStatus = await availabilityCheck(domainResults);
-  resultFilter = await domainParameters(
-    domainName,
-    domainStatus as DomainStatus,
-    domainResults
-  );
+  resultFilter = await domainParameters(domainName, domainStatus as DomainStatus, domainResults);
 
   const { domain, updateDate, registrar, creationDate, company, expiryDate } = resultFilter;
   const resultsEl = qs('#singlewhoisMessageWhoisResults');
@@ -112,10 +108,7 @@ async function handleResults(domainResults: string) {
         qs('#singlewhoisMessageError')?.classList.remove('is-hidden');
       } else {
         if (resultsEl)
-          resultsEl.textContent = formatString(
-            'Whois default error\n{0}',
-            domainResults
-          );
+          resultsEl.textContent = formatString('Whois default error\n{0}', domainResults);
         qs('#singlewhoisMessageError')?.classList.remove('is-hidden');
       }
       break;

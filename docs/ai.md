@@ -1,4 +1,12 @@
+---
+layout: default
+title: 'AI Dataset Format'
+nav_order: 7
+---
+
 # AI Dataset Format
+
+Experimental local classification data. Not required for WHOIS or a source of registration truth.
 
 The CLI can train a local availability model using `--train-model <dataset>`.
 

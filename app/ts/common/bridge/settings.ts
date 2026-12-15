@@ -5,7 +5,10 @@
 
 import { tauriInvoke, tauriDialog } from './_invoke.js';
 
-export async function settingsLoad(): Promise<{ settings: Record<string, unknown>; userDataPath: string }> {
+export async function settingsLoad(): Promise<{
+  settings: Record<string, unknown>;
+  userDataPath: string;
+}> {
   const userDataPath = await tauriInvoke<string>('app_get_user_data_path');
   const settingsJson = await tauriInvoke<string>('settings_load', { filename: 'settings.json' });
   let parsed: Record<string, unknown> = {};
@@ -20,7 +23,7 @@ export async function settingsLoad(): Promise<{ settings: Record<string, unknown
 export function settingsSave(settingsObj: unknown): Promise<string> {
   return tauriInvoke<string>('settings_save', {
     filename: 'settings.json',
-    content: JSON.stringify(settingsObj),
+    content: JSON.stringify(settingsObj)
   }).then(() => 'SAVED');
 }
 
@@ -35,7 +38,7 @@ export async function configExport(): Promise<string> {
 export async function configImport(): Promise<void> {
   const files = await tauriDialog().open({
     multiple: false,
-    filters: [{ name: 'JSON', extensions: ['json'] }],
+    filters: [{ name: 'JSON', extensions: ['json'] }]
   });
   if (!files) return;
   const filePath = Array.isArray(files) ? files[0] : files;

@@ -27,5 +27,6 @@ module.exports = {
   },
   setupFilesAfterEnv: ['<rootDir>/test/jest.setup.cjs'],
   collectCoverage: true,
+  coveragePathIgnorePatterns: ['/node_modules/', '/app/vendor/'],
   coverageDirectory: 'coverage'
 };

@@ -1,6 +1,12 @@
+---
+layout: default
+title: 'AI Model Training'
+nav_order: 8
+---
+
 # AI Model Training
 
-This document outlines how to create a local availability model from WHOIS replies.
+These are experimental notes on local availability models, not a supported installation or a substitute for checking the registrar.
 
 ## Architecture
 

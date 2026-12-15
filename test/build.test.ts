@@ -36,20 +36,20 @@ describe('Build verification', () => {
 
   const expectedJsFiles = [
     'app/ts/appsettings.js',
-    'app/ts/common/parser.js',
-    'app/ts/common/availability.js',
+    'app/ts/common/bridge/whois.js',
+    'app/ts/common/bridge/bulk.js',
     'app/ts/common/status.js',
     'app/ts/common/settings-base.js',
     'app/ts/common/logger.js',
     'app/ts/common/tools.js',
-    'app/ts/common/wordlist.js',
+    'app/ts/common/bridge/core.js',
     'app/ts/common/ipcChannels.js',
     'app/ts/common/stringformat.js',
     'app/ts/common/resetObject.js',
     'app/ts/utils/dom.js',
     'app/ts/utils/fileWatcher.js',
-    'app/ts/utils/fetchCompat.js',
-    'app/ts/utils/random.js',
+    'app/ts/common/bridge/_invoke.js',
+    'app/ts/mainPanel.js',
     'app/ts/utils/regex.js',
     'app/ts/renderer/state/settings-store.js',
     'app/ts/renderer/features/settings/index.js',
@@ -68,13 +68,10 @@ describe('Build verification', () => {
     'app/ts/renderer/features/theme/index.js'
   ];
 
-  test.each(expectedJsFiles)(
-    'compiled file exists: %s',
-    (file) => {
-      const fullPath = path.join(distDir, file);
-      expect(fs.existsSync(fullPath)).toBe(true);
-    }
-  );
+  test.each(expectedJsFiles)('compiled file exists: %s', (file) => {
+    const fullPath = path.join(distDir, file);
+    expect(fs.existsSync(fullPath)).toBe(true);
+  });
 
   // ── HTML output ─────────────────────────────────────────────────────
 
@@ -87,9 +84,21 @@ describe('Build verification', () => {
   });
 
   test('tauriBridge.js is compiled to dist', () => {
-    expect(
-      fs.existsSync(path.join(distDir, 'app', 'ts', 'common', 'tauriBridge.js'))
-    ).toBe(true);
+    expect(fs.existsSync(path.join(distDir, 'app', 'ts', 'common', 'tauriBridge.js'))).toBe(true);
+  });
+
+  test('Tauri packages the HTML entrypoint and its sibling assets', () => {
+    const config = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'src-tauri/tauri.conf.json'), 'utf8')
+    );
+    const frontend = path.resolve(ROOT, 'src-tauri', config.build.frontendDist);
+    const entry = path.join(frontend, config.app.windows[0].url);
+    expect(fs.existsSync(entry)).toBe(true);
+    for (const asset of ['./startup.js', '../ts/mainPanel.js', '../css/style.css']) {
+      const resolved = path.resolve(path.dirname(entry), asset);
+      expect(path.relative(frontend, resolved).startsWith('..')).toBe(false);
+      expect(fs.existsSync(resolved)).toBe(true);
+    }
   });
 
   // ── CSS output ──────────────────────────────────────────────────────
@@ -118,20 +127,14 @@ describe('Build verification', () => {
   // ── Compiled JS is parseable ────────────────────────────────────────
 
   test('compiled appsettings.js is valid JavaScript', () => {
-    const content = fs.readFileSync(
-      path.join(distDir, 'app', 'ts', 'appsettings.js'),
-      'utf8'
-    );
+    const content = fs.readFileSync(path.join(distDir, 'app', 'ts', 'appsettings.js'), 'utf8');
     expect(content.length).toBeGreaterThan(0);
     // Should not contain TypeScript syntax
     expect(content).not.toMatch(/:\s*(string|number|boolean|interface)\b/);
   });
 
   test('compiled status.js exports enum values', () => {
-    const content = fs.readFileSync(
-      path.join(distDir, 'app', 'ts', 'common', 'status.js'),
-      'utf8'
-    );
+    const content = fs.readFileSync(path.join(distDir, 'app', 'ts', 'common', 'status.js'), 'utf8');
     expect(content).toContain('available');
     expect(content).toContain('unavailable');
   });

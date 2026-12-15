@@ -14,14 +14,14 @@ export function aiSuggestWithSettings(
   count: number,
   url?: string,
   apiKey?: string,
-  model?: string,
+  model?: string
 ): Promise<string[]> {
   return tauriInvoke<string[]>('ai_suggest_with_settings', {
     prompt,
     count,
     url: url ?? null,
     apiKey: apiKey ?? null,
-    model: model ?? null,
+    model: model ?? null
   });
 }
 
@@ -39,12 +39,12 @@ export function wordlistTransform(
   content: string,
   operation: string,
   arg1?: string,
-  arg2?: string,
+  arg2?: string
 ): Promise<string> {
   return tauriInvoke<string>('wordlist_transform', {
     content,
     operation,
     arg1: arg1 ?? null,
-    arg2: arg2 ?? null,
+    arg2: arg2 ?? null
   });
 }

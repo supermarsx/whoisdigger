@@ -120,9 +120,9 @@ async function fetchAndRender(): Promise<void> {
   tbody.innerHTML = result.entries
     .map(
       (entry) =>
-        `<tr><td>${esc(entry.domain)}</td><td>${esc(entry.status)}</td><td>${esc(formatDate(
-          entry.timestamp
-        ))}</td></tr>`
+        `<tr><td>${esc(entry.domain)}</td><td>${esc(entry.status)}</td><td>${esc(
+          formatDate(entry.timestamp)
+        )}</td></tr>`
     )
     .join('');
 

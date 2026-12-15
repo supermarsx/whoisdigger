@@ -25,9 +25,9 @@ const closeMock = jest.fn().mockResolvedValue(undefined);
     getCurrentWindow: () => ({
       minimize: minimizeMock,
       toggleMaximize: toggleMaximizeMock,
-      close: closeMock,
-    }),
-  },
+      close: closeMock
+    })
+  }
 };
 
 // ── Import the bridge module ───────────────────────────────────────────────
@@ -85,7 +85,7 @@ import {
   app,
   listen,
   unlisten,
-  watch,
+  watch
 } from '../app/ts/common/tauriBridge';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -133,7 +133,7 @@ describe('WHOIS commands', () => {
     expect(invokeMock).toHaveBeenCalledWith('availability_params', {
       domain: 'test.com',
       status: 'available',
-      text: 'raw text',
+      text: 'raw text'
     });
     expect(result).toEqual(mockResult);
   });
@@ -144,7 +144,7 @@ describe('WHOIS commands', () => {
     expect(invokeMock).toHaveBeenCalledWith('availability_params', {
       domain: null,
       status: null,
-      text: 'raw',
+      text: 'raw'
     });
   });
 
@@ -155,7 +155,7 @@ describe('WHOIS commands', () => {
       domain: 'a.com',
       status: null,
       text: 'raw',
-      extra: { foo: 'bar' },
+      extra: { foo: 'bar' }
     });
   });
 
@@ -174,7 +174,7 @@ describe('Bulk WHOIS commands', () => {
       domains: ['a.com', 'b.com'],
       tlds: ['com'],
       concurrency: 4,
-      timeoutMs: 5000,
+      timeoutMs: 5000
     });
   });
 
@@ -184,7 +184,7 @@ describe('Bulk WHOIS commands', () => {
       domains: ['a.com'],
       tlds: undefined,
       concurrency: 8,
-      timeoutMs: 10000,
+      timeoutMs: 10000
     });
   });
 
@@ -211,13 +211,13 @@ describe('Bulk WHOIS commands', () => {
     expect(saveMock).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Save export file',
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        filters: [{ name: 'CSV', extensions: ['csv'] }]
       })
     );
     expect(invokeMock).toHaveBeenCalledWith('bulk_whois_export', {
       results,
       options,
-      path: '/save/path.csv',
+      path: '/save/path.csv'
     });
   });
 
@@ -226,7 +226,7 @@ describe('Bulk WHOIS commands', () => {
     await bulkWhoisExport({} as any, { filetype: 'zip' } as any);
     expect(saveMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: [{ name: 'ZIP Archive', extensions: ['zip'] }],
+        filters: [{ name: 'ZIP Archive', extensions: ['zip'] }]
       })
     );
   });
@@ -257,7 +257,7 @@ describe('Text operations', () => {
     const result = await toProcess('content', { prefix: 'x' } as any);
     expect(invokeMock).toHaveBeenCalledWith('to_process', {
       content: 'content',
-      options: { prefix: 'x' },
+      options: { prefix: 'x' }
     });
     expect(result).toBe('processed');
   });
@@ -292,7 +292,7 @@ describe('File dialogs', () => {
     await openTextFileDialog();
     expect(openMock).toHaveBeenCalledWith({
       multiple: true,
-      filters: [{ name: 'Text / List', extensions: ['txt', 'list', 'csv'] }],
+      filters: [{ name: 'Text / List', extensions: ['txt', 'list', 'csv'] }]
     });
   });
 
@@ -301,7 +301,7 @@ describe('File dialogs', () => {
     await openCsvJsonDialog();
     expect(openMock).toHaveBeenCalledWith({
       multiple: true,
-      filters: [{ name: 'CSV / JSON', extensions: ['csv', 'json'] }],
+      filters: [{ name: 'CSV / JSON', extensions: ['csv', 'json'] }]
     });
   });
 
@@ -310,7 +310,7 @@ describe('File dialogs', () => {
     const result = await openDbFileDialog();
     expect(openMock).toHaveBeenCalledWith({
       multiple: true,
-      filters: [{ name: 'SQLite / JSON', extensions: ['sqlite', 'db', 'sqlite3', 'json'] }],
+      filters: [{ name: 'SQLite / JSON', extensions: ['sqlite', 'db', 'sqlite3', 'json'] }]
     });
     expect(result).toEqual(['/data.sqlite']);
   });
@@ -340,7 +340,7 @@ describe('Settings commands', () => {
     const result = await settingsSave({ theme: 'dark' });
     expect(invokeMock).toHaveBeenCalledWith('settings_save', {
       filename: 'settings.json',
-      content: JSON.stringify({ theme: 'dark' }),
+      content: JSON.stringify({ theme: 'dark' })
     });
     expect(result).toBe('SAVED');
   });
@@ -405,7 +405,10 @@ describe('Profiles commands', () => {
   test('profilesCreate defaults copyCurrent to false', async () => {
     invokeMock.mockResolvedValue({ id: 'x' });
     await profilesCreate('Test');
-    expect(invokeMock).toHaveBeenCalledWith('profiles_create', { name: 'Test', copyCurrent: false });
+    expect(invokeMock).toHaveBeenCalledWith('profiles_create', {
+      name: 'Test',
+      copyCurrent: false
+    });
   });
 
   test('profilesRename invokes profiles_rename', async () => {
@@ -488,7 +491,7 @@ describe('Cache commands', () => {
     const result = await cacheGet('whois', 'example.com', { ttl: 60 });
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_get', {
       key: 'whois:example.com',
-      ttlMs: 60000,
+      ttlMs: 60000
     });
     expect(result).toBe('cached-data');
   });
@@ -498,7 +501,7 @@ describe('Cache commands', () => {
     await cacheGet('dns', 'test.com');
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_get', {
       key: 'dns:test.com',
-      ttlMs: null,
+      ttlMs: null
     });
   });
 
@@ -507,7 +510,7 @@ describe('Cache commands', () => {
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_set', {
       key: 'whois:example.com',
       response: 'response-data',
-      maxEntries: 1000,
+      maxEntries: 1000
     });
   });
 
@@ -528,7 +531,10 @@ describe('Stats commands', () => {
   test('statsStart invokes stats_start and returns watcher id', async () => {
     invokeMock.mockResolvedValue(42);
     const result = await statsStart('/cfg', '/data');
-    expect(invokeMock).toHaveBeenCalledWith('stats_start', { configPath: '/cfg', dataPath: '/data' });
+    expect(invokeMock).toHaveBeenCalledWith('stats_start', {
+      configPath: '/cfg',
+      dataPath: '/data'
+    });
     expect(result).toBe(42);
   });
 
@@ -610,7 +616,10 @@ describe('fs namespace', () => {
 
   test('fs.writeFile invokes fs_write_file', async () => {
     await fs.writeFile('/path/to/file', 'data');
-    expect(invokeMock).toHaveBeenCalledWith('fs_write_file', { path: '/path/to/file', content: 'data' });
+    expect(invokeMock).toHaveBeenCalledWith('fs_write_file', {
+      path: '/path/to/file',
+      content: 'data'
+    });
   });
 
   test('fs.exists invokes fs_exists', async () => {

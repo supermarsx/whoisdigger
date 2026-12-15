@@ -1,0 +1,14 @@
+{
+  "identifier": "main",
+  "description": "Events, window controls, and file picker dialogs for the local WhoisDigger window.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-close",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "dialog:allow-open",
+    "dialog:allow-save"
+  ]
+}

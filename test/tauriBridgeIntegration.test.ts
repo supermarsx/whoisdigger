@@ -26,9 +26,9 @@ const closeMock = jest.fn().mockResolvedValue(undefined);
     getCurrentWindow: () => ({
       minimize: minimizeMock,
       toggleMaximize: toggleMaximizeMock,
-      close: closeMock,
-    }),
-  },
+      close: closeMock
+    })
+  }
 };
 
 import {
@@ -72,7 +72,7 @@ import {
   path,
   app,
   listen,
-  unlisten,
+  unlisten
 } from '../app/ts/common/tauriBridge';
 
 beforeEach(() => {
@@ -99,7 +99,7 @@ describe('Settings workflow', () => {
     expect(result).toBe('SAVED');
     expect(invokeMock).toHaveBeenCalledWith('settings_save', {
       filename: 'settings.json',
-      content: JSON.stringify(updated),
+      content: JSON.stringify(updated)
     });
   });
 
@@ -128,9 +128,7 @@ describe('Settings workflow', () => {
 describe('Profile lifecycle workflow', () => {
   test('list → create → rename → set current → export → delete', async () => {
     // List profiles
-    invokeMock.mockResolvedValueOnce([
-      { id: 'default', name: 'Default', file: 'default.json' },
-    ]);
+    invokeMock.mockResolvedValueOnce([{ id: 'default', name: 'Default', file: 'default.json' }]);
     const profiles = await profilesList();
     expect(profiles).toHaveLength(1);
 
@@ -227,7 +225,7 @@ describe('Single domain lookup workflow', () => {
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_set', {
       key: 'whois:new.com',
       response: 'WHOIS for new.com',
-      maxEntries: 1000,
+      maxEntries: 1000
     });
   });
 });
@@ -245,7 +243,7 @@ describe('RDAP lookup workflow', () => {
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_set', {
       key: 'rdap:example.com',
       response: rdap,
-      maxEntries: 1000,
+      maxEntries: 1000
     });
   });
 });
@@ -280,12 +278,12 @@ describe('Bulk WHOIS workflow', () => {
       domains: ['a.com', 'b.com', 'c.com'],
       tlds: ['com', 'net'],
       concurrency: 4,
-      timeoutMs: 5000,
+      timeoutMs: 5000
     });
     expect(invokeMock).toHaveBeenCalledWith('bulk_whois_export', {
       results: mockResults,
       options: { filetype: 'csv' },
-      path: '/export/results.csv',
+      path: '/export/results.csv'
     });
   });
 
@@ -325,7 +323,7 @@ describe('History and cache merge workflow', () => {
     await historyMerge(['/backup/history.sqlite']);
 
     expect(invokeMock).toHaveBeenCalledWith('history_merge', {
-      paths: ['/backup/history.sqlite'],
+      paths: ['/backup/history.sqlite']
     });
   });
 
@@ -337,7 +335,7 @@ describe('History and cache merge workflow', () => {
     await cacheMerge(['/backup/cache1.sqlite', '/backup/cache2.sqlite']);
 
     expect(invokeMock).toHaveBeenCalledWith('cache_merge', {
-      paths: ['/backup/cache1.sqlite', '/backup/cache2.sqlite'],
+      paths: ['/backup/cache1.sqlite', '/backup/cache2.sqlite']
     });
   });
 });
@@ -356,13 +354,13 @@ describe('Stats workflow', () => {
     invokeMock.mockResolvedValueOnce({
       cacheSize: 42,
       historySize: 100,
-      diskUsage: 1024,
+      diskUsage: 1024
     });
     const stats = await statsGet('/config', '/data');
     expect(stats).toEqual({
       cacheSize: 42,
       historySize: 100,
-      diskUsage: 1024,
+      diskUsage: 1024
     });
 
     invokeMock.mockResolvedValueOnce(undefined);

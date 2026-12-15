@@ -5,7 +5,7 @@
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 const mockWhoisLookup = jest.fn();
@@ -18,19 +18,19 @@ jest.mock('../app/ts/common/bridge/whois.js', () => ({
   whoisLookup: mockWhoisLookup,
   availabilityCheck: mockAvailabilityCheck,
   domainParameters: mockDomainParameters,
-  whoisParse: jest.fn(),
+  whoisParse: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/core.js', () => ({
   listen: jest.fn((event: string, cb: Function) => {
     listenHandlers[event] = cb;
-  }),
+  })
 }));
 
 jest.mock('../app/ts/common/bridge/app.js', () => ({
   app: {
-    openPath: mockOpenPath,
-  },
+    openPath: mockOpenPath
+  }
 }));
 
 describe('singlewhois renderer', () => {
@@ -63,7 +63,7 @@ describe('singlewhois renderer', () => {
     mockAvailabilityCheck.mockReset();
     mockDomainParameters.mockReset();
     mockOpenPath.mockReset();
-    Object.keys(listenHandlers).forEach(k => delete listenHandlers[k]);
+    Object.keys(listenHandlers).forEach((k) => delete listenHandlers[k]);
     setupDOM();
   });
 
@@ -87,7 +87,9 @@ describe('singlewhois renderer', () => {
   it('shows copied modal on singlewhois:copied event', () => {
     loadModule();
     listenHandlers['singlewhois:copied']();
-    expect(document.getElementById('singlewhoisDomainCopied')!.classList.contains('is-active')).toBe(true);
+    expect(
+      document.getElementById('singlewhoisDomainCopied')!.classList.contains('is-active')
+    ).toBe(true);
   });
 
   it('triggers search on Enter key', () => {
@@ -121,7 +123,9 @@ describe('singlewhois renderer', () => {
   it('opens whois reply modal on open click', () => {
     loadModule();
     document.querySelector('.singlewhoisMessageWhoisOpen')!.dispatchEvent(new Event('click'));
-    expect(document.getElementById('singlewhoisMessageWhois')!.classList.contains('is-active')).toBe(true);
+    expect(
+      document.getElementById('singlewhoisMessageWhois')!.classList.contains('is-active')
+    ).toBe(true);
   });
 
   it('closes whois reply modal on close click', () => {
@@ -149,7 +153,7 @@ describe('singlewhois renderer', () => {
       company: null,
       creationDate: null,
       updateDate: null,
-      expiryDate: null,
+      expiryDate: null
     });
 
     loadModule();

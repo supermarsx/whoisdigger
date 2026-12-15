@@ -2,7 +2,12 @@
  * Tests for app/ts/utils/fileWatcher.ts — FileWatcherManager, WatchOptions
  * Extended coverage beyond the existing fileWatcherManager.test.ts
  */
-import { FileWatcherManager, WatchFn, WatchEvent, WatchOptions } from '../app/ts/utils/fileWatcher.js';
+import {
+  FileWatcherManager,
+  WatchFn,
+  WatchEvent,
+  WatchOptions
+} from '../app/ts/utils/fileWatcher.js';
 
 describe('FileWatcherManager (extended)', () => {
   test('watch() calls the provided watchFn', async () => {
@@ -19,7 +24,8 @@ describe('FileWatcherManager (extended)', () => {
   test('watch() closes previous watcher before starting new one', async () => {
     const close1 = jest.fn();
     const close2 = jest.fn();
-    const watchFn: WatchFn = jest.fn()
+    const watchFn: WatchFn = jest
+      .fn()
       .mockResolvedValueOnce({ close: close1 })
       .mockResolvedValueOnce({ close: close2 });
     const mgr = new FileWatcherManager(watchFn);

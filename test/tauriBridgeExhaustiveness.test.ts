@@ -17,9 +17,9 @@
     getCurrentWindow: () => ({
       minimize: jest.fn(),
       toggleMaximize: jest.fn(),
-      close: jest.fn(),
-    }),
-  },
+      close: jest.fn()
+    })
+  }
 };
 
 import * as bridge from '../app/ts/common/tauriBridge';
@@ -141,7 +141,7 @@ describe('tauriBridge export exhaustiveness', () => {
     'unlisten',
 
     // Watch stub
-    'watch',
+    'watch'
   ] as const;
 
   test('all expected exports exist on the module', () => {
@@ -157,9 +157,7 @@ describe('tauriBridge export exhaustiveness', () => {
   });
 
   test('function exports are callable', () => {
-    const nonNamespaceExports = expectedExports.filter(
-      (n) => !['fs', 'path', 'app'].includes(n)
-    );
+    const nonNamespaceExports = expectedExports.filter((n) => !['fs', 'path', 'app'].includes(n));
     for (const name of nonNamespaceExports) {
       expect(typeof (bridge as any)[name]).toBe('function');
     }
@@ -183,7 +181,7 @@ describe('fs namespace exhaustiveness', () => {
     'readdir',
     'unlink',
     'access',
-    'mkdir',
+    'mkdir'
   ];
 
   test('all fs methods exist', () => {
@@ -229,7 +227,7 @@ describe('app namespace exhaustiveness', () => {
     'toggleMaximize',
     'close',
     'reload',
-    'toggleDevtools',
+    'toggleDevtools'
   ];
 
   test('all app methods exist', () => {
@@ -255,7 +253,7 @@ describe('Type re-exports', () => {
     const mockProfile: bridge.ProfileEntry = {
       id: 'test',
       name: 'Test',
-      file: 'test.json',
+      file: 'test.json'
     };
     expect(mockProfile.id).toBe('test');
   });
@@ -265,14 +263,14 @@ describe('Type re-exports', () => {
       id: 'a',
       name: 'A',
       file: 'a.json',
-      mtime: 1234567890,
+      mtime: 1234567890
     };
     expect(withMtime.mtime).toBe(1234567890);
 
     const withoutMtime: bridge.ProfileEntry = {
       id: 'b',
       name: 'B',
-      file: 'b.json',
+      file: 'b.json'
     };
     expect(withoutMtime.mtime).toBeUndefined();
   });

@@ -5,7 +5,7 @@
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 let mockSettings: Record<string, any> = {};
@@ -15,7 +15,7 @@ jest.mock('../app/ts/renderer/state/settings-store.js', () => ({
   get settings() {
     return mockSettings;
   },
-  saveSettings: (...args: unknown[]) => mockSaveSettings(...args),
+  saveSettings: (...args: unknown[]) => mockSaveSettings(...args)
 }));
 
 describe('darkmode', () => {
@@ -30,8 +30,8 @@ describe('darkmode', () => {
     mockSettings = {
       theme: {
         darkMode: false,
-        followSystem: false,
-      },
+        followSystem: false
+      }
     };
 
     // Mock matchMedia
@@ -47,8 +47,8 @@ describe('darkmode', () => {
         onchange: null,
         addListener: jest.fn(),
         removeListener: jest.fn(),
-        dispatchEvent: jest.fn(),
-      })),
+        dispatchEvent: jest.fn()
+      }))
     });
 
     document.documentElement.removeAttribute('data-theme');

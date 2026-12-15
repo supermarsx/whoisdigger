@@ -79,12 +79,9 @@ describe('IpcChannel enum', () => {
     MonitorUpdate: 'monitor:update'
   };
 
-  test.each(Object.entries(expectedChannels))(
-    'IpcChannel.%s === "%s"',
-    (key, value) => {
-      expect((IpcChannel as any)[key]).toBe(value);
-    }
-  );
+  test.each(Object.entries(expectedChannels))('IpcChannel.%s === "%s"', (key, value) => {
+    expect((IpcChannel as any)[key]).toBe(value);
+  });
 
   test('enum count matches expected channels', () => {
     expect(allValues.length).toBe(Object.keys(expectedChannels).length);

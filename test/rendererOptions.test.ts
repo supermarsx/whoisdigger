@@ -25,39 +25,39 @@ jest.mock('../app/ts/common/bridge/profiles.js', () => ({
   profilesDelete: jest.fn(),
   profilesSetCurrent: jest.fn(),
   profilesExport: jest.fn(),
-  profilesImport: jest.fn(),
+  profilesImport: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/stats.js', () => ({
   statsStart: mockStatsStart,
   statsRefresh: mockStatsRefresh,
-  statsStop: mockStatsStop,
+  statsStop: mockStatsStop
 }));
 
 jest.mock('../app/ts/common/bridge/settings.js', () => ({
   configExport: jest.fn(),
   configImport: jest.fn(),
-  configDelete: jest.fn(),
+  configDelete: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/dialogs.js', () => ({
-  openDbFileDialog: jest.fn(),
+  openDbFileDialog: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/history.js', () => ({
   historyMerge: jest.fn(),
-  cacheMerge: jest.fn(),
+  cacheMerge: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/ai.js', () => ({
-  aiDownloadModel: jest.fn(),
+  aiDownloadModel: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/core.js', () => ({
   listen: jest.fn((event: string, cb: Function) => {
     listenHandlers[event] = cb;
   }),
-  unlisten: jest.fn(),
+  unlisten: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/filesystem.js', () => ({
@@ -69,13 +69,13 @@ jest.mock('../app/ts/common/bridge/filesystem.js', () => ({
     readdir: jest.fn().mockResolvedValue([]),
     unlink: jest.fn(),
     access: jest.fn(),
-    mkdir: jest.fn(),
+    mkdir: jest.fn()
   },
   path: {
     join: (...args: string[]) => require('path').join(...args),
-    basename: (p: string) => require('path').basename(p),
+    basename: (p: string) => require('path').basename(p)
   },
-  watch: jest.fn().mockResolvedValue({ close: () => {} }),
+  watch: jest.fn().mockResolvedValue({ close: () => {} })
 }));
 
 jest.mock('../app/ts/common/bridge/app.js', () => ({
@@ -88,13 +88,13 @@ jest.mock('../app/ts/common/bridge/app.js', () => ({
     toggleMaximize: jest.fn(),
     close: jest.fn(),
     reload: mockReload,
-    toggleDevtools: jest.fn(),
-  },
+    toggleDevtools: jest.fn()
+  }
 }));
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 beforeEach(() => {

@@ -3,13 +3,13 @@ import jQuery from 'jquery';
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 jest.mock('../app/ts/common/bridge/bulk.js', () => ({
   bulkWhoisPause: jest.fn(),
   bulkWhoisContinue: jest.fn(),
-  bulkWhoisStop: jest.fn(),
+  bulkWhoisStop: jest.fn()
 }));
 
 import { bindProcessingEvents } from '../app/ts/renderer/bulkwhois/event-bindings';

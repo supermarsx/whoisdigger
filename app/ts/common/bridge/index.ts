@@ -21,7 +21,7 @@ export type {
   HistoryPageResult,
   FileStats,
   FileInfoResult,
-  TimeEstimateResult,
+  TimeEstimateResult
 } from './types.js';
 
 // WHOIS / DNS / RDAP / availability
@@ -33,7 +33,7 @@ export {
   availabilityCheck,
   availabilityCheckWithSettings,
   domainParameters,
-  whoisParse,
+  whoisParse
 } from './whois.js';
 
 // Bulk WHOIS
@@ -44,7 +44,7 @@ export {
   bulkWhoisStop,
   bulkWhoisLookupFromFile,
   bulkWhoisExport,
-  bulkWhoisLookupFromContent,
+  bulkWhoisLookupFromContent
 } from './bulk.js';
 
 // BWA (Bulk Whois Analyser)
@@ -59,11 +59,17 @@ export {
   saveFileDialog,
   openTextFileDialog,
   openCsvJsonDialog,
-  openDbFileDialog,
+  openDbFileDialog
 } from './dialogs.js';
 
 // Settings persistence / config
-export { settingsLoad, settingsSave, configDelete, configExport, configImport } from './settings.js';
+export {
+  settingsLoad,
+  settingsSave,
+  configDelete,
+  configExport,
+  configImport
+} from './settings.js';
 
 // Profile management
 export {
@@ -74,7 +80,7 @@ export {
   profilesSetCurrent,
   profilesExport,
   profilesGetCurrent,
-  profilesImport,
+  profilesImport
 } from './profiles.js';
 
 // Proxy / lookup settings
@@ -82,7 +88,7 @@ export {
   proxySetSettings,
   proxyGetSettings,
   lookupSetSettings,
-  lookupGetSettings,
+  lookupGetSettings
 } from './proxy.js';
 
 // History / cache
@@ -94,7 +100,7 @@ export {
   cacheGet,
   cacheSet,
   cacheClear,
-  cacheMerge,
+  cacheMerge
 } from './history.js';
 
 // Stats
@@ -104,10 +110,24 @@ export { statsStart, statsRefresh, statsStop, statsGet } from './stats.js';
 export { monitorStart, monitorStop, monitorLookup } from './monitor.js';
 
 // File system, path, file info, conversions, watcher
-export { fs, path, fileInfo, bulkEstimateTime, convertFileSize, convertDuration, watch } from './filesystem.js';
+export {
+  fs,
+  path,
+  fileInfo,
+  bulkEstimateTime,
+  convertFileSize,
+  convertDuration,
+  watch
+} from './filesystem.js';
 
 // AI / wordlist
-export { aiSuggest, aiSuggestWithSettings, aiDownloadModel, aiPredict, wordlistTransform } from './ai.js';
+export {
+  aiSuggest,
+  aiSuggestWithSettings,
+  aiDownloadModel,
+  aiPredict,
+  wordlistTransform
+} from './ai.js';
 
 // App / window / i18n / countLines
 export { app, i18nLoad, countLines } from './app.js';

@@ -25,3 +25,8 @@ app/vendor/html-entities/index.d.ts
 app/vendor/debug.js
 package.json
 app/vendor/fontawesome.js
+
+# Generated Tauri schemas and Jekyll Liquid templates.
+src-tauri/gen/schemas/
+docs/_layouts/
+docs/search.json

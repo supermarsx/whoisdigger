@@ -4,11 +4,11 @@
 const mockBwaRenderTableHtml = jest.fn();
 
 jest.mock('../app/ts/common/bridge/bwa.js', () => ({
-  bwaRenderTableHtml: mockBwaRenderTableHtml,
+  bwaRenderTableHtml: mockBwaRenderTableHtml
 }));
 
 jest.mock('../app/ts/common/logger.js', () => ({
-  debugFactory: () => () => {},
+  debugFactory: () => () => {}
 }));
 
 let renderAnalyser: (contents: any) => Promise<void>;
@@ -32,7 +32,7 @@ beforeEach(() => {
 
   // Re-apply mocks before each require
   jest.mock('../app/ts/common/bridge/bwa.js', () => ({
-    bwaRenderTableHtml: mockBwaRenderTableHtml,
+    bwaRenderTableHtml: mockBwaRenderTableHtml
   }));
 
   ({ renderAnalyser } = require('../app/ts/renderer/bwa/analyser'));
@@ -84,7 +84,7 @@ test('escapes html values in table via server-rendered HTML', async () => {
   // Mock the Rust bwaRenderTableHtml response (already HTML-escaped on server)
   mockBwaRenderTableHtml.mockResolvedValue({
     thead: '<tr><th><abbr title="name">n</abbr></th></tr>',
-    tbody: '<tr><td>&lt;b&gt;bold&lt;/b&gt;</td></tr>',
+    tbody: '<tr><td>&lt;b&gt;bold&lt;/b&gt;</td></tr>'
   });
 
   await renderAnalyser({ data: [{ name: '<b>bold</b>' }] });
@@ -106,7 +106,8 @@ test('does not execute scripts from malicious input', async () => {
   // Server-side HTML escaping prevents script injection
   mockBwaRenderTableHtml.mockResolvedValue({
     thead: '<tr><th><abbr title="a">a</abbr></th><th><abbr title="b">b</abbr></th></tr>',
-    tbody: '<tr><td>&lt;script&gt;window.hacked=true&lt;/script&gt;</td><td>&lt;img src=x onerror=&quot;alert(1)&quot;&gt;</td></tr>',
+    tbody:
+      '<tr><td>&lt;script&gt;window.hacked=true&lt;/script&gt;</td><td>&lt;img src=x onerror=&quot;alert(1)&quot;&gt;</td></tr>'
   });
 
   await renderAnalyser({

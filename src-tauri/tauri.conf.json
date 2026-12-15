@@ -5,9 +5,10 @@
   "build": {
     "beforeDevCommand": "npm run build && npm run build:css",
     "beforeBuildCommand": "npm run build && npm run build:css",
-    "frontendDist": "../dist/app/html"
+    "frontendDist": "../dist/app"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "label": "main",
@@ -17,11 +18,11 @@
         "resizable": true,
         "fullscreen": false,
         "visible": false,
-        "url": "mainPanel.html"
+        "url": "html/mainPanel.html"
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;"
+      "csp": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost;"
     }
   },
   "bundle": {
@@ -34,21 +35,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "resources": [
-      "../dist/app/locales/*",
-      "../dist/app/css/*",
-      "../dist/app/vendor/*",
-      "../dist/app/fonts/*",
-      "../dist/app/compiled-templates/*",
-      "../dist/app/data/*"
-    ]
+    "resources": {
+      "../dist/app/locales/": "locales/"
+    }
   },
   "plugins": {
-      "fs": {
-          "scope": ["**"]
-      },
-      "shell": {
-          "open": true
-      }
+    "fs": {
+      "scope": ["**"]
+    },
+    "shell": {
+      "open": true
+    }
   }
 }

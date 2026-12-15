@@ -19,9 +19,7 @@ let bwWordlistContents = ''; // Global wordlist input contents
 
 document.getElementById('bwSuggestButton')?.addEventListener('click', async () => {
   const promptInput = document.getElementById('bwSuggestPrompt') as
-    | HTMLInputElement
-    | HTMLTextAreaElement
-    | null;
+    HTMLInputElement | HTMLTextAreaElement | null;
   const prompt = String(promptInput?.value ?? '');
   if (!prompt) return;
   try {
@@ -64,7 +62,7 @@ async function handleWordlistConfirmation(): Promise<void> {
       timeBetween: settings.lookupGeneral.timeBetween,
       randomize: settings.lookupRandomizeTimeBetween.randomize,
       timeBetweenMin: settings.lookupRandomizeTimeBetween.minimum,
-      timeBetweenMax: settings.lookupRandomizeTimeBetween.maximum,
+      timeBetweenMax: settings.lookupRandomizeTimeBetween.maximum
     });
 
     if (estimate.max) {
@@ -78,12 +76,7 @@ async function handleWordlistConfirmation(): Promise<void> {
           settings.lookupRandomizeTimeBetween.maximum
         ));
       const estTd = document.getElementById('bwWordlistTdEstimate');
-      estTd &&
-        (estTd.textContent = formatString(
-          '{0} to {1}',
-          estimate.min,
-          estimate.max
-        ));
+      estTd && (estTd.textContent = formatString('{0} to {1}', estimate.min, estimate.max));
     } else {
       document.getElementById('bwWordlistSpanTimebetweenminmax')?.classList.add('is-hidden');
       const minSpan = document.getElementById('bwWordlistSpanTimebetweenmin');

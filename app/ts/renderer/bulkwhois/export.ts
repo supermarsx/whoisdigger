@@ -27,16 +27,13 @@ let options: ExportOptions = defaultExportOptions;
     event
     rcvResults
  */
-void listen<BulkWhoisResults>(
-  'bulk:result',
-  function (rcvResults) {
-    debug(formatString('Results are ready for export {0}', rcvResults));
+void listen<BulkWhoisResults>('bulk:result', function (rcvResults) {
+  debug(formatString('Results are ready for export {0}', rcvResults));
 
-    results = rcvResults;
+  results = rcvResults;
 
-    return;
-  }
-);
+  return;
+});
 
 /*
   electron.on('bulkwhois:export.cancel', function() {...});

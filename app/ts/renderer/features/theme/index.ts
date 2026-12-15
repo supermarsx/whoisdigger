@@ -20,7 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const applyFromSettings = (): void => {
     const useSystem = settings.theme?.followSystem ?? false;
-    const isDark = useSystem ? mediaQuery.matches : settings.theme?.darkMode ?? false;
+    const isDark = useSystem ? mediaQuery.matches : (settings.theme?.darkMode ?? false);
     applyDarkMode(isDark);
     if (darkSelect) darkSelect.value = settings.theme?.darkMode ? 'true' : 'false';
     if (systemSelect) systemSelect.value = useSystem ? 'true' : 'false';
@@ -52,7 +52,7 @@ document.addEventListener('DOMContentLoaded', () => {
       settings.theme = settings.theme || { darkMode: false, followSystem: false };
       settings.theme.followSystem = state;
       void saveSettings(settings);
-      applyDarkMode(state ? mediaQuery.matches : settings.theme.darkMode ?? false);
+      applyDarkMode(state ? mediaQuery.matches : (settings.theme.darkMode ?? false));
     });
   }
 

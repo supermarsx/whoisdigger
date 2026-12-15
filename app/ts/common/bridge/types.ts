@@ -71,7 +71,13 @@ export interface ProxySettings {
   mode?: 'single' | 'multi';
   multimode?: 'roundrobin' | 'random' | 'failover';
   single?: string;
-  list?: Array<{ host: string; port: number; username?: string; password?: string; protocol?: string }>;
+  list?: Array<{
+    host: string;
+    port: number;
+    username?: string;
+    password?: string;
+    protocol?: string;
+  }>;
   username?: string;
   password?: string;
   retries?: number;

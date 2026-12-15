@@ -387,6 +387,7 @@ pub fn get_dir_size(path: &Path) -> u64 {
     use rayon::prelude::*;
     entries
         .par_iter()
+        .filter(|entry| entry.file_type().is_file())
         .filter_map(|entry| entry.metadata().ok())
         .filter(|m| m.is_file())
         .map(|m| m.len())

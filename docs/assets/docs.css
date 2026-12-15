@@ -1,0 +1,232 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f8fafc;
+  --panel: #ffffff;
+  --ink: #17252d;
+  --muted: #475569;
+  --line: #cbd5e1;
+  --accent: #115e59;
+  --active: #e2f2ef;
+  --code: #e9eff3;
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #10191e;
+    --panel: #162329;
+    --ink: #e6edf2;
+    --muted: #a7bac8;
+    --line: #364c57;
+    --accent: #9ce8d8;
+    --active: #233d40;
+    --code: #26363f;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 0.17em;
+}
+a:hover {
+  text-decoration-thickness: 0.14em;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.skip {
+  position: absolute;
+  transform: translateY(-160%);
+  padding: 0.5rem;
+  background: var(--panel);
+  z-index: 1;
+}
+.skip:focus {
+  transform: none;
+}
+.site-header {
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.top {
+  max-width: 76rem;
+  margin: auto;
+  padding: 1rem clamp(1rem, 3vw, 2rem);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.brand {
+  display: inline-flex;
+  gap: 0.55rem;
+  align-items: center;
+  font-weight: 750;
+  color: var(--ink);
+  text-decoration: none;
+}
+.brand span {
+  font-size: 0.75rem;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  padding: 0 0.45rem;
+}
+.shell {
+  max-width: 76rem;
+  display: grid;
+  grid-template-columns: minmax(12rem, 17rem) minmax(0, 1fr);
+  gap: clamp(1rem, 4vw, 3.5rem);
+  margin: auto;
+  padding: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+.sidebar {
+  padding: 0.8rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+.sidebar ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.sidebar li + li {
+  margin-top: 0.15rem;
+}
+.sidebar a {
+  display: block;
+  padding: 0.3rem 0.55rem;
+  text-decoration: none;
+}
+.sidebar a:hover {
+  text-decoration: underline;
+}
+.sidebar a[aria-current='page'] {
+  background: var(--active);
+  font-weight: 700;
+  border-inline-start: 0.2rem solid var(--accent);
+}
+.nav-title,
+.search label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 750;
+  margin: 0.25rem 0.55rem;
+}
+.search {
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+.search input {
+  font: inherit;
+  width: 100%;
+  padding: 0.42rem 0.55rem;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.search p {
+  margin: 0.35rem 0.55rem 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.search p:empty {
+  display: none;
+}
+.content {
+  max-width: 54rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.content h1 {
+  font-size: clamp(2rem, 7vw, 3.1rem);
+  line-height: 1.12;
+  margin: 0 0 1.15rem;
+  letter-spacing: -0.045em;
+}
+.content h2 {
+  margin-top: 2rem;
+  padding-bottom: 0.32rem;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.25;
+}
+.content h3 {
+  margin-top: 1.6rem;
+  line-height: 1.3;
+}
+.content img {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+}
+.content table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow: auto;
+  border-spacing: 0;
+}
+.content th,
+.content td {
+  padding: 0.44rem 0.7rem;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--line);
+}
+.content th {
+  background: var(--active);
+}
+.content pre {
+  overflow: auto;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  background: var(--code);
+  overflow-wrap: normal;
+}
+.content code {
+  font-family: ui-monospace, monospace;
+  background: var(--code);
+  border-radius: 0.18rem;
+  padding: 0.12em 0.25em;
+  font-size: 0.9em;
+}
+.content pre code {
+  padding: 0;
+  font-size: 0.9rem;
+}
+.content blockquote {
+  margin-inline: 0;
+  padding: 0.15rem 0.9rem;
+  border-inline-start: 0.2rem solid var(--accent);
+  background: var(--active);
+}
+footer {
+  margin-top: 3rem;
+  padding-block: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+@media (max-width: 45rem) {
+  .shell {
+    display: block;
+  }
+  .sidebar {
+    margin-bottom: 1.4rem;
+  }
+  .sidebar nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.3rem;
+  }
+}

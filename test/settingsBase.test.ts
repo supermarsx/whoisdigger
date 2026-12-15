@@ -30,9 +30,7 @@ describe('SettingsSchema (Zod)', () => {
   });
 
   test('rejects object with wrong field types', () => {
-    expect(() =>
-      SettingsSchema.parse({ ...settings, appWindow: 'not an object' })
-    ).toThrow();
+    expect(() => SettingsSchema.parse({ ...settings, appWindow: 'not an object' })).toThrow();
   });
 
   test('rejects invalid lookupGeneral.type enum value', () => {
@@ -143,7 +141,10 @@ describe('getSettings / setSettings', () => {
     setSettings(modified);
     expect(settings.lookupGeneral.timeout).toBe(99999);
     // Restore
-    setSettings({ ...settings, lookupGeneral: { ...settings.lookupGeneral, timeout: originalTimeout } });
+    setSettings({
+      ...settings,
+      lookupGeneral: { ...settings.lookupGeneral, timeout: originalTimeout }
+    });
   });
 });
 

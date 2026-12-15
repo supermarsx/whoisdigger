@@ -6,12 +6,12 @@ const listenHandlers: Record<string, Function> = {};
 jest.mock('../app/ts/common/bridge/core.js', () => ({
   listen: jest.fn((event: string, cb: Function) => {
     listenHandlers[event] = cb;
-  }),
+  })
 }));
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 import { registerStatusUpdates } from '../app/ts/renderer/bulkwhois/status-handler';

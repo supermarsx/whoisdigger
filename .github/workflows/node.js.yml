@@ -13,6 +13,9 @@ on:
       - master
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -33,9 +36,9 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Check formatting
-        run: npm run format -- --check
+        run: npm run format:check
       - run: npm run lint
 
   type-check:
@@ -54,7 +57,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - run: npx tsc --noEmit
 
   test:
@@ -73,7 +76,7 @@ jobs:
           node-version: ${{ matrix.node-version }}
           cache: 'npm'
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Run tests with coverage
         run: npm test -- --coverage
       - uses: actions/upload-artifact@v4
@@ -96,145 +99,104 @@ jobs:
           node-version: 22.x
       - uses: actions/download-artifact@v5
         with:
-          pattern: coverage-*
+          name: coverage-ubuntu-latest-22.x
           path: coverage-files
-          merge-multiple: true
       - name: Merge coverage
         run: |
-          npx -y nyc@^15 merge coverage-files coverage-final.json
           mkdir -p .nyc_output
+          cp coverage-files/coverage-final.json coverage-final.json
           cp coverage-final.json .nyc_output/out.json
-      - name: Check coverage
-        run: npx nyc check-coverage --lines=70
+      - name: Check frontend coverage
+        run: npx -y nyc@^15 check-coverage --lines=70
       - uses: actions/upload-artifact@v4
         with:
           name: merged-coverage
           path: coverage-final.json
 
-  e2e:
-    needs: test
+  tauri:
+    name: Tauri (${{ matrix.os }})
+    needs: type-check
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-        node-version: [22.x]
+        include:
+          - os: ubuntu-24.04
+            bundles: deb,appimage
+          - os: windows-2025
+            bundles: nsis,msi
+          - os: macos-15
+            bundles: app,dmg
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - name: Run e2e tests
-        run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
-        if: always()
+          node-version: 22.x
+          cache: npm
+      - name: Install Linux desktop dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2t64 xvfb xauth
+      - name: Install JavaScript dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build frontend assets
+        run: npm run build
+      - name: Run native application tests
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+      - name: Build Tauri installers
+        run: npm run build:app -- --bundles ${{ matrix.bundles }} -- --locked
+      - name: Smoke-test Linux package launch
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/whoisdigger-deb"
+          dpkg-deb -x src-tauri/target/release/bundle/deb/*.deb "$RUNNER_TEMP/whoisdigger-deb"
+          app=$(find "$RUNNER_TEMP/whoisdigger-deb/usr/bin" -type f -name 'whoisdigger*' ! -name '*cli' -print -quit)
+          test -n "$app"
+          code=0
+          (cd "$RUNNER_TEMP" && xvfb-run -a timeout 12s "$app") || code=$?
+          test "$code" -eq 124
+      - name: Smoke-test Windows setup and launch
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe' | Select-Object -First 1
+          if (-not $setup) { throw 'Tauri setup EXE missing' }
+          $dir = Join-Path $env:RUNNER_TEMP 'WhoisDiggerSmoke'
+          $install = Start-Process $setup.FullName -ArgumentList "/S /D=$dir" -PassThru -Wait
+          if ($install.ExitCode -ne 0) { throw "Setup failed: $($install.ExitCode)" }
+          $app = Get-ChildItem $dir -Filter 'whoisdigger*.exe' | Where-Object Name -NotMatch 'cli' | Select-Object -First 1
+          if (-not $app) { throw 'Installed GUI executable missing' }
+          $process = Start-Process $app.FullName -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          try {
+            Start-Sleep -Seconds 10
+            if ($process.HasExited) { throw "GUI exited during startup: $($process.ExitCode)" }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - name: Smoke-test macOS bundle launch
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          app=$(find "$GITHUB_WORKSPACE/src-tauri/target/release/bundle/macos" -maxdepth 1 -type d -name '*.app' | head -n 1)
+          test -n "$app"
+          binary=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          cd "$RUNNER_TEMP"
+          "$app/Contents/MacOS/$binary" &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          sleep 10
+          kill -0 "$pid"
+      - name: Upload installers for this CI run
+        uses: actions/upload-artifact@v4
         with:
-          name: e2e-artifacts-${{ matrix.os }}-${{ matrix.node-version }}
-          path: test/e2e/artifacts
-
-  docker-build:
-    needs: test
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - name: Build Docker image
-        run: docker build -f docker/Dockerfile .
-
-  package:
-    needs: e2e
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22.x]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      - name: Cache Electron
-        uses: actions/cache@v4
-        with:
+          name: whoisdigger-tauri-${{ matrix.os }}
           path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
-          key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - run: npm run package-linux
-      - run: mv release_builds release_builds-${{ matrix.node-version }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: linux-package-${{ matrix.node-version }}
-          path: release_builds-${{ matrix.node-version }}
-
-  package-windows:
-    needs: e2e
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: windows-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22.x]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      - name: Cache Electron
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
-          key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - run: npm run package-win
-      - run: mv release_builds release_builds-${{ matrix.node-version }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: windows-package-${{ matrix.node-version }}
-          path: release_builds-${{ matrix.node-version }}
-
-  package-macos:
-    needs: e2e
-    if: startsWith(github.ref, 'refs/tags/')
-    runs-on: macos-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        node-version: [22.x]
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ matrix.node-version }}
-          cache: 'npm'
-      - name: Cache Electron
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/electron
-            ~/.cache/electron-builder
-          key: ${{ runner.os }}-electron-${{ hashFiles('package-lock.json') }}
-      - name: Install dependencies
-        run: npm install --no-audit --no-fund
-      - run: npm run package-mac
-      - run: mv release_builds release_builds-${{ matrix.node-version }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: macos-package-${{ matrix.node-version }}
-          path: release_builds-${{ matrix.node-version }}
+            src-tauri/target/release/bundle/**/*.deb
+            src-tauri/target/release/bundle/**/*.AppImage
+            src-tauri/target/release/bundle/**/*.exe
+            src-tauri/target/release/bundle/**/*.msi
+            src-tauri/target/release/bundle/**/*.dmg
+          if-no-files-found: error

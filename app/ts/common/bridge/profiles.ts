@@ -37,11 +37,14 @@ export function profilesGetCurrent(): Promise<string> {
 export async function profilesImport(): Promise<ProfileEntry | undefined> {
   const zipFiles = await tauriDialog().open({
     multiple: false,
-    filters: [{ name: 'ZIP', extensions: ['zip'] }],
+    filters: [{ name: 'ZIP', extensions: ['zip'] }]
   });
   if (!zipFiles) return undefined;
   const chosen = Array.isArray(zipFiles) ? zipFiles[0] : zipFiles;
   // Inline basename to avoid cross-module dependency
-  const profileName = ((chosen || '').split(/[/\\]/).filter(Boolean).pop() || '').replace(/\.zip$/i, '');
+  const profileName = ((chosen || '').split(/[/\\]/).filter(Boolean).pop() || '').replace(
+    /\.zip$/i,
+    ''
+  );
   return tauriInvoke<ProfileEntry>('profiles_import', { zipPath: chosen, profileName });
 }

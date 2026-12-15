@@ -1,0 +1,9 @@
+title: WhoisDigger
+description: Documentation for the WhoisDigger desktop domain research app.
+url: https://supermarsx.github.io
+baseurl: /whoisdigger
+markdown: kramdown
+plugins:
+  - jekyll-relative-links
+relative_links:
+  enabled: true

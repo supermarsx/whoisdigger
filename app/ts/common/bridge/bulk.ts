@@ -11,7 +11,7 @@ export function bulkWhoisLookup(
   domains: string[],
   tlds?: string[],
   concurrency = 4,
-  timeoutMs = 5000,
+  timeoutMs = 5000
 ): Promise<void> {
   return tauriInvoke('bulk_whois_lookup', { domains, tlds, concurrency, timeoutMs });
 }
@@ -36,26 +36,26 @@ export function bulkWhoisLookupFromFile(
   path: string,
   tlds?: string[],
   concurrency = 4,
-  timeoutMs = 5000,
+  timeoutMs = 5000
 ): Promise<void> {
   return tauriInvoke('bulk_whois_lookup_from_file', {
     path,
     tlds: tlds ?? null,
     concurrency,
-    timeoutMs,
+    timeoutMs
   });
 }
 
 export async function bulkWhoisExport(
   results: BulkWhoisResults,
-  options: ExportOptions,
+  options: ExportOptions
 ): Promise<void> {
   const filePath = await tauriDialog().save({
     title: 'Save export file',
     filters:
       options.filetype === 'csv'
         ? [{ name: 'CSV', extensions: ['csv'] }]
-        : [{ name: 'ZIP Archive', extensions: ['zip'] }],
+        : [{ name: 'ZIP Archive', extensions: ['zip'] }]
   });
   if (!filePath) return;
   return tauriInvoke('bulk_whois_export', { results, options, path: filePath });
@@ -69,12 +69,12 @@ export function bulkWhoisLookupFromContent(
   content: string,
   tlds?: string[],
   concurrency = 4,
-  timeoutMs = 5000,
+  timeoutMs = 5000
 ): Promise<void> {
   return tauriInvoke('bulk_whois_lookup_from_content', {
     content,
     tlds: tlds ?? null,
     concurrency,
-    timeoutMs,
+    timeoutMs
   });
 }

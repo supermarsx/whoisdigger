@@ -27,7 +27,7 @@ function getTimingOptions() {
     timeBetween: settings.lookupGeneral.timeBetween,
     timeBetweenMin: settings.lookupRandomizeTimeBetween.minimum,
     timeBetweenMax: settings.lookupRandomizeTimeBetween.maximum,
-    randomize: settings.lookupRandomizeTimeBetween.randomize,
+    randomize: settings.lookupRandomizeTimeBetween.randomize
   };
 }
 

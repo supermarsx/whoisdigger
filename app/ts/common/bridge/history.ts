@@ -23,7 +23,7 @@ export function historyGetFiltered(opts?: {
     status: opts?.status ?? null,
     days: opts?.days ?? null,
     page: opts?.page ?? 0,
-    pageSize: opts?.pageSize ?? 50,
+    pageSize: opts?.pageSize ?? 50
   });
 }
 
@@ -40,7 +40,7 @@ export function historyMerge(paths: string[]): Promise<void> {
 export function cacheGet(
   type: string,
   domain: string,
-  opts?: { ttl?: number },
+  opts?: { ttl?: number }
 ): Promise<string | undefined> {
   const key = `${type}:${domain}`;
   const ttlMs = opts?.ttl ? opts.ttl * 1000 : null;
@@ -51,7 +51,7 @@ export function cacheSet(
   type: string,
   domain: string,
   response: string,
-  _opts?: { ttl?: number },
+  _opts?: { ttl?: number }
 ): Promise<void> {
   const key = `${type}:${domain}`;
   return tauriInvoke('db_gui_cache_set', { key, response, maxEntries: 1000 });

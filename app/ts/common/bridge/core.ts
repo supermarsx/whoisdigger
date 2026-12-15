@@ -21,7 +21,7 @@ const _unlisteners: Record<string, () => void> = {};
  */
 export async function listen<T = unknown>(
   event: string,
-  handler: (payload: T) => void,
+  handler: (payload: T) => void
 ): Promise<() => void> {
   // Remove existing listener for this event, if any
   _unlisteners[event]?.();

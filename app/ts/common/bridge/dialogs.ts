@@ -7,15 +7,11 @@ import { tauriDialog, type TauriOpenOptions, type TauriSaveOptions } from './_in
 
 export type { TauriOpenOptions, TauriSaveOptions };
 
-export function openFileDialog(
-  options?: TauriOpenOptions,
-): Promise<string | string[] | null> {
+export function openFileDialog(options?: TauriOpenOptions): Promise<string | string[] | null> {
   return tauriDialog().open(options);
 }
 
-export function saveFileDialog(
-  options?: TauriSaveOptions,
-): Promise<string | null> {
+export function saveFileDialog(options?: TauriSaveOptions): Promise<string | null> {
   return tauriDialog().save(options);
 }
 
@@ -23,7 +19,7 @@ export function saveFileDialog(
 export function openTextFileDialog(): Promise<string | string[] | null> {
   return openFileDialog({
     multiple: true,
-    filters: [{ name: 'Text / List', extensions: ['txt', 'list', 'csv'] }],
+    filters: [{ name: 'Text / List', extensions: ['txt', 'list', 'csv'] }]
   });
 }
 
@@ -31,7 +27,7 @@ export function openTextFileDialog(): Promise<string | string[] | null> {
 export function openCsvJsonDialog(): Promise<string | string[] | null> {
   return openFileDialog({
     multiple: true,
-    filters: [{ name: 'CSV / JSON', extensions: ['csv', 'json'] }],
+    filters: [{ name: 'CSV / JSON', extensions: ['csv', 'json'] }]
   });
 }
 
@@ -39,6 +35,6 @@ export function openCsvJsonDialog(): Promise<string | string[] | null> {
 export function openDbFileDialog(): Promise<string[] | null> {
   return openFileDialog({
     multiple: true,
-    filters: [{ name: 'SQLite / JSON', extensions: ['sqlite', 'db', 'sqlite3', 'json'] }],
+    filters: [{ name: 'SQLite / JSON', extensions: ['sqlite', 'db', 'sqlite3', 'json'] }]
   }) as Promise<string[] | null>;
 }

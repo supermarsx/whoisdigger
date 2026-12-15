@@ -4,23 +4,23 @@ import jQuery from 'jquery';
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 const mockHistoryGetFiltered = jest.fn();
 
 jest.mock('../app/ts/common/bridge/history.js', () => ({
   historyGetFiltered: mockHistoryGetFiltered,
-  historyClear: jest.fn(),
+  historyClear: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/monitor.js', () => ({
   monitorStart: jest.fn(),
-  monitorStop: jest.fn(),
+  monitorStop: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/core.js', () => ({
-  listen: jest.fn(),
+  listen: jest.fn()
 }));
 
 beforeEach(() => {
@@ -46,7 +46,7 @@ test('loadHistory displays entries in table', async () => {
     ],
     total: 2,
     page: 0,
-    pageSize: 50,
+    pageSize: 50
   });
   const { _test } = require('../app/ts/renderer/features/history');
   await _test.loadHistory();
@@ -61,7 +61,7 @@ test('loadHistory shows empty message when no entries', async () => {
     entries: [],
     total: 0,
     page: 0,
-    pageSize: 50,
+    pageSize: 50
   });
   const { _test } = require('../app/ts/renderer/features/history');
   await _test.loadHistory();

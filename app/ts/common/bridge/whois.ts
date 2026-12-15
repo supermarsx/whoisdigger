@@ -29,7 +29,7 @@ export function availabilityCheck(text: string): Promise<DomainStatus> {
 
 export function availabilityCheckWithSettings(
   text: string,
-  settings: AvailabilitySettings,
+  settings: AvailabilitySettings
 ): Promise<DomainStatus> {
   return tauriInvoke<DomainStatus>('availability_check_with_settings', { text, settings });
 }
@@ -38,13 +38,13 @@ export function domainParameters(
   domain: string | null,
   status: DomainStatus | null,
   text: string,
-  extra?: Record<string, unknown>,
+  extra?: Record<string, unknown>
 ): Promise<WhoisResult> {
   return tauriInvoke<WhoisResult>('availability_params', {
     domain: domain ?? null,
     status: status ?? null,
     text,
-    ...(extra ? { extra } : {}),
+    ...(extra ? { extra } : {})
   });
 }
 

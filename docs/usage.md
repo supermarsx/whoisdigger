@@ -1,47 +1,54 @@
-# WhoisDigger usage and development
+---
+layout: default
+title: 'Desktop workflows'
+nav_order: 2
+---
 
-For downloads and the shortest path to your first lookup, start with the [README](../readme.md).
+# Desktop workflows
 
-## Command-line lookups
+## Single lookups
 
-The current source includes a separate Rust binary, [`whoisdigger-cli`](../src-tauri/src/bin/whoisdigger-cli.rs). From the repository root, use the release profile and spell out the long options:
+Open **Simple whois**, enter a domain such as `example.com`, and select the magnifying glass.
+The result can include the registrar, creation or expiration date, and raw WHOIS response when
+the upstream server provides them. Some registries redact fields or use a format the app cannot
+fully parse. Check the raw reply before treating a label as reliable.
 
-```sh
-cargo run --release --manifest-path src-tauri/Cargo.toml --bin whoisdigger-cli -- lookup --domain example.com --lookup-type whois
-cargo run --release --manifest-path src-tauri/Cargo.toml --bin whoisdigger-cli -- lookup --domain example.com --lookup-type rdap
-```
+## Bulk lookup
 
-Use `lookup --help` for wordlist, TLD, concurrency, and timeout options. The CLI also defines `history`, `cache`, `export`, and `config` subcommands.
+1. Open **Bulk whois** and choose the file input or the wordlist input.
+2. Load a newline-delimited UTF-8 list or paste a few candidates. For example, try two lines:
+   `example.com` and `example.org`. If you are expanding bare names, preview the TLD selection
+   (for example `com,net,org`) before starting.
+3. Review the file preview and estimated size. Five base names times three suffixes is up to 15
+   lookups before filtering or deduplication.
+4. Start with low concurrency, check the first results, and export the completed data. Keep
+   uncertain results as uncertain.
 
-## Build from source
+The repository includes [sample input lists](https://github.com/supermarsx/whoisdigger/tree/master/sample_lists). Avoid sending large
+test lists through a public registry unless you have checked its usage limits.
 
-Install Node.js 20 or newer, npm, Rust, and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
+## Analyse or export results
 
-```sh
-git clone https://github.com/supermarsx/whoisdigger.git
-cd whoisdigger
-npm ci
-npm start
-```
+Open the extended navigation and choose **Bulk Analyser** to load a results CSV, inspect the
+file preview, and review the imported records without doing another lookup. Prefer a CSV
+exported by WhoisDigger when troubleshooting compatibility. See
+[export preferences](settings.md#exports-and-appearance) for separators and quoting.
 
-Use `npm run build:app` to build a desktop bundle on your platform. For frontend development, use `npm test`, `npm run lint`, and `npm run format:check`.
+## Monitor and history
 
-## Settings
+- **Monitor** keeps a local watch list in the desktop app. Automatic polling is incomplete in
+  the current Tauri app; use a manual lookup to confirm a status.
+- **History** displays recorded lookups for the active profile. **Clear history** removes the
+  records from that history database. Export or back up useful records first.
+- **Options** manages settings, named profiles, and local data. The extended menu also exposes
+  developer-oriented or legacy UI; not every historical control is a supported Tauri feature.
 
-Use the settings screen for appearance and runtime preferences. The [defaults and descriptions](../app/ts/appsettings.ts) list the current keys; the [settings schema](../app/ts/common/settings-base.ts) defines their types.
+## WHOIS, RDAP, and DNS
 
-- `theme.followSystem` follows your operating system's light or dark appearance.
-- `ui.confirmExit` prompts before closing the desktop app.
-- `lookupAssumptions` contains fallback rules for rate limits, unparsable responses, and DNS lookup failures. Changing these can change the label in the results without changing the domain's actual registration status. Leave uncertain results uncertain if you are using them to make a purchase decision.
+| Method | Useful for                                             | Do not assume                                                             |
+| ------ | ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| WHOIS  | Inspecting text from the registrar or registry server  | A redacted, unparsed, or throttled response proves availability           |
+| RDAP   | Reading structured registration information over HTTPS | Every TLD has a usable endpoint or every HTTP error means no registration |
+| DNS    | Checking nameserver records or delegation              | A registered domain always has nameserver records                         |
 
-## CLI reference
-
-| Command   | Purpose                                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------------------- |
-| `lookup`  | Query one domain with `--domain`, or supply a wordlist with `--wordlist` and choose suffixes with `--tlds`. |
-| `history` | Read a history database, optionally specifying `--path` and `--limit`.                                      |
-| `cache`   | Use `--path` to select a request cache database. `--clear` deletes its cached rows.                         |
-| `export`  | Convert a JSON array containing `domain` and `status` fields to CSV using `--input` and `--output`.         |
-| `config`  | Display a JSON settings file or read one value with `--get`. Prefer the desktop settings screen for edits.  |
-
-For local UI development, `npm run dev` watches the frontend and launches Tauri. Locale JSON files are in [`app/locales/`](../app/locales/). The separate [AI notes](ai.md) and [training notes](ai_training.md) describe experimental work, not a way to confirm registration availability.
+The [CLI](cli.md) offers explicit method selection for all three.

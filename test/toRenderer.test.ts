@@ -5,15 +5,15 @@
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 jest.mock('../app/ts/common/bridge/dialogs.js', () => ({
-  openFileDialog: jest.fn(),
+  openFileDialog: jest.fn()
 }));
 
 jest.mock('../app/ts/common/bridge/textops.js', () => ({
-  toProcess: jest.fn(),
+  toProcess: jest.fn()
 }));
 
 describe('to renderer', () => {

@@ -65,17 +65,14 @@ const tauriCore = () => window.__TAURI__.core;
 const tauriEvt = () => window.__TAURI__.event;
 
 /** Invoke a Tauri command with optional typed arguments. */
-export function tauriInvoke<T = unknown>(
-  cmd: string,
-  args?: Record<string, unknown>,
-): Promise<T> {
+export function tauriInvoke<T = unknown>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   return tauriCore().invoke<T>(cmd, args);
 }
 
 /** Access the raw Tauri event listener API. */
 export function tauriListen<T = unknown>(
   event: string,
-  handler: (event: TauriEvent<T>) => void,
+  handler: (event: TauriEvent<T>) => void
 ): Promise<() => void> {
   return tauriEvt().listen<T>(event, handler);
 }

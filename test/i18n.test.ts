@@ -5,11 +5,11 @@ import Handlebars from '../app/vendor/handlebars.runtime.js';
 const mockI18nLoad = jest.fn();
 
 jest.mock('../app/ts/common/logger.js', () => ({
-  debugFactory: () => () => {},
+  debugFactory: () => () => {}
 }));
 
 jest.mock('../app/ts/common/bridge/app.js', () => ({
-  i18nLoad: mockI18nLoad,
+  i18nLoad: mockI18nLoad
 }));
 
 describe('i18n loader', () => {

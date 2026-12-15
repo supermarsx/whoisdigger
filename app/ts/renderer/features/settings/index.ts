@@ -96,10 +96,7 @@ async function startStatsWorker(): Promise<void> {
     statsWatcherId = null;
     statsHandler = null;
   }
-  statsConfigPath = tauriPath.join(
-    getUserDataPath(),
-    settings.customConfiguration.filepath
-  );
+  statsConfigPath = tauriPath.join(getUserDataPath(), settings.customConfiguration.filepath);
   statsDataDir = getUserDataPath();
   statsWatcherId = await statsStart(statsConfigPath, statsDataDir);
   statsHandler = (data: any) => updateStats(data);
@@ -354,9 +351,7 @@ function initSettingsUI(): void {
 
   void on('change', '#settingsEntry input[id], #settingsEntry select[id]', (ev) => {
     const el = (ev.target as Element).closest('input[id],select[id]') as
-      | HTMLInputElement
-      | HTMLSelectElement
-      | null;
+      HTMLInputElement | HTMLSelectElement | null;
     if (!el) return;
     const id = el.id;
     if (!id) return;
@@ -411,10 +406,7 @@ function initSettingsUI(): void {
     await loadSettings();
     sessionStorage.setItem('customSettingsLoaded', customSettingsLoaded ? 'true' : 'false');
     populateInputs();
-    const filePath = tauriPath.join(
-      getUserDataPath(),
-      settings.customConfiguration.filepath
-    );
+    const filePath = tauriPath.join(getUserDataPath(), settings.customConfiguration.filepath);
     const exists = await fs.exists(filePath);
     const success = customSettingsLoaded || !exists;
     showToast(success ? 'Configuration reloaded' : 'Failed to reload configuration', success);
@@ -481,10 +473,7 @@ function initSettingsUI(): void {
   });
 
   void on('click', '#deleteConfigYes', async () => {
-    const filePath = tauriPath.join(
-      getUserDataPath(),
-      settings.customConfiguration.filepath
-    );
+    const filePath = tauriPath.join(getUserDataPath(), settings.customConfiguration.filepath);
     try {
       await configDelete(filePath);
       showToast('Configuration deleted', true);

@@ -25,9 +25,9 @@ const closeMock = jest.fn().mockResolvedValue(undefined);
     getCurrentWindow: () => ({
       minimize: minimizeMock,
       toggleMaximize: toggleMaximizeMock,
-      close: closeMock,
-    }),
-  },
+      close: closeMock
+    })
+  }
 };
 
 import {
@@ -60,7 +60,7 @@ import {
   app,
   listen,
   unlisten,
-  watch,
+  watch
 } from '../app/ts/common/tauriBridge';
 
 beforeEach(() => {
@@ -95,7 +95,7 @@ describe('Error propagation', () => {
     { name: 'fs.access', fn: () => fs.access('/bad') },
     { name: 'fs.mkdir', fn: () => fs.mkdir('/bad') },
     { name: 'app.getBaseDir', fn: () => app.getBaseDir() },
-    { name: 'app.getUserDataPath', fn: () => app.getUserDataPath() },
+    { name: 'app.getUserDataPath', fn: () => app.getUserDataPath() }
   ];
 
   test.each(commands)('$name rejects when invoke throws', async ({ fn }) => {
@@ -170,7 +170,7 @@ describe('settingsSave edge cases', () => {
     await settingsSave(complex);
     expect(invokeMock).toHaveBeenCalledWith('settings_save', {
       filename: 'settings.json',
-      content: JSON.stringify(complex),
+      content: JSON.stringify(complex)
     });
   });
 
@@ -178,7 +178,7 @@ describe('settingsSave edge cases', () => {
     await settingsSave(null);
     expect(invokeMock).toHaveBeenCalledWith('settings_save', {
       filename: 'settings.json',
-      content: 'null',
+      content: 'null'
     });
   });
 
@@ -198,7 +198,7 @@ describe('Bulk WHOIS edge cases', () => {
       domains: [],
       tlds: undefined,
       concurrency: 4,
-      timeoutMs: 5000,
+      timeoutMs: 5000
     });
   });
 
@@ -208,7 +208,7 @@ describe('Bulk WHOIS edge cases', () => {
     await bulkWhoisExport({} as any, { filetype: 'json' } as any);
     expect(saveMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: [{ name: 'ZIP Archive', extensions: ['zip'] }],
+        filters: [{ name: 'ZIP Archive', extensions: ['zip'] }]
       })
     );
   });
@@ -218,13 +218,13 @@ describe('Bulk WHOIS edge cases', () => {
     await bulkWhoisExport({} as any, { filetype: 'csv' } as any);
     expect(saveMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        filters: [{ name: 'CSV', extensions: ['csv'] }],
+        filters: [{ name: 'CSV', extensions: ['csv'] }]
       })
     );
     expect(invokeMock).toHaveBeenCalledWith('bulk_whois_export', {
       results: {},
       options: { filetype: 'csv' },
-      path: '/out.csv',
+      path: '/out.csv'
     });
   });
 });
@@ -274,7 +274,7 @@ describe('Cache edge cases', () => {
     await cacheGet('whois', 'x.com', { ttl: 0 });
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_get', {
       key: 'whois:x.com',
-      ttlMs: null,
+      ttlMs: null
     });
   });
 
@@ -282,7 +282,7 @@ describe('Cache edge cases', () => {
     await cacheGet('dns', 'y.com', { ttl: 86400 });
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_get', {
       key: 'dns:y.com',
-      ttlMs: 86400000,
+      ttlMs: 86400000
     });
   });
 
@@ -291,7 +291,7 @@ describe('Cache edge cases', () => {
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_set', {
       key: 'whois:z.com',
       response: '',
-      maxEntries: 1000,
+      maxEntries: 1000
     });
   });
 
@@ -299,7 +299,7 @@ describe('Cache edge cases', () => {
     await cacheGet('rdap', 'ex-ample.co.uk');
     expect(invokeMock).toHaveBeenCalledWith('db_gui_cache_get', {
       key: 'rdap:ex-ample.co.uk',
-      ttlMs: null,
+      ttlMs: null
     });
   });
 });
@@ -331,7 +331,7 @@ describe('domainParameters edge cases', () => {
       domain: 'a.com',
       status: null,
       text: 'raw',
-      extra: {},
+      extra: {}
     });
   });
 
@@ -342,7 +342,7 @@ describe('domainParameters edge cases', () => {
     expect(invokeMock).toHaveBeenCalledWith('availability_params', {
       domain: 'a.com',
       status: null,
-      text: 'raw',
+      text: 'raw'
     });
   });
 });
@@ -422,10 +422,7 @@ describe('listen/unlisten edge cases', () => {
     const u1 = jest.fn();
     const u2 = jest.fn();
     const u3 = jest.fn();
-    listenMock
-      .mockResolvedValueOnce(u1)
-      .mockResolvedValueOnce(u2)
-      .mockResolvedValueOnce(u3);
+    listenMock.mockResolvedValueOnce(u1).mockResolvedValueOnce(u2).mockResolvedValueOnce(u3);
 
     await listen('rapid:event', jest.fn());
     await listen('rapid:event', jest.fn());

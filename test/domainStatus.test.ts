@@ -21,9 +21,7 @@ describe('DomainStatus enum', () => {
   });
 
   test('contains exactly 13 members', () => {
-    const values = Object.values(DomainStatus).filter(
-      (v) => typeof v === 'string'
-    );
+    const values = Object.values(DomainStatus).filter((v) => typeof v === 'string');
     expect(values).toHaveLength(13);
   });
 

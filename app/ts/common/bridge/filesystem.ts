@@ -59,7 +59,7 @@ export function fileInfo(
     timeBetweenMin?: number;
     timeBetweenMax?: number;
     randomize?: boolean;
-  },
+  }
 ): Promise<FileInfoResult> {
   return tauriInvoke<FileInfoResult>('file_info', {
     path: filePath,
@@ -67,7 +67,7 @@ export function fileInfo(
     timeBetween: options?.timeBetween ?? null,
     timeBetweenMin: options?.timeBetweenMin ?? null,
     timeBetweenMax: options?.timeBetweenMax ?? null,
-    randomize: options?.randomize ?? null,
+    randomize: options?.randomize ?? null
   });
 }
 
@@ -79,14 +79,14 @@ export function bulkEstimateTime(
     timeBetweenMin?: number;
     timeBetweenMax?: number;
     randomize?: boolean;
-  },
+  }
 ): Promise<TimeEstimateResult> {
   return tauriInvoke<TimeEstimateResult>('bulk_estimate_time', {
     lineCount,
     timeBetween: options?.timeBetween ?? null,
     timeBetweenMin: options?.timeBetweenMin ?? null,
     timeBetweenMax: options?.timeBetweenMax ?? null,
-    randomize: options?.randomize ?? null,
+    randomize: options?.randomize ?? null
   });
 }
 
@@ -105,7 +105,10 @@ export function convertDuration(durationMs: number): Promise<string> {
 export namespace path {
   /** Join path segments using the platform path separator. */
   export function join(...parts: string[]): string {
-    return parts.filter(Boolean).join('/').replace(/[/\\]+/g, '/');
+    return parts
+      .filter(Boolean)
+      .join('/')
+      .replace(/[/\\]+/g, '/');
   }
 
   /** Return the trailing file/folder name from a path string. */

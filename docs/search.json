@@ -1,0 +1,13 @@
+---
+layout: none
+---
+[
+{% assign guides = site.pages | where_exp: "guide", "guide.nav_order != nil" | sort: "nav_order" %}
+{% for guide in guides %}
+  {
+    "title": {{ guide.title | jsonify }},
+    "url": {{ guide.url | relative_url | jsonify }},
+    "text": {{ guide.content | markdownify | strip_html | normalize_whitespace | jsonify }}
+  }{% unless forloop.last %},{% endunless %}
+{% endfor %}
+]

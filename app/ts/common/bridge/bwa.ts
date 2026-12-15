@@ -14,9 +14,9 @@ export function bwaAnalyserStart(data: unknown): Promise<unknown> {
  * Returns { thead: string, tbody: string }
  */
 export function bwaRenderTableHtml(
-  records: Record<string, unknown>[],
+  records: Record<string, unknown>[]
 ): Promise<{ thead: string; tbody: string }> {
   return tauriInvoke<{ thead: string; tbody: string }>('bwa_render_table_html', {
-    records,
+    records
   });
 }

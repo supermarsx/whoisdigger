@@ -8,12 +8,12 @@ const listenHandlers: Record<string, Function> = {};
 jest.mock('../app/ts/common/bridge/core.js', () => ({
   listen: jest.fn((event: string, cb: Function) => {
     listenHandlers[event] = cb;
-  }),
+  })
 }));
 
 jest.mock('../app/ts/common/logger.js', () => ({
   debugFactory: () => () => {},
-  errorFactory: () => () => {},
+  errorFactory: () => () => {}
 }));
 
 import { registerResultListener, getBulkResults } from '../app/ts/renderer/bulkwhois/state.js';
@@ -33,7 +33,7 @@ describe('bulkwhois state', () => {
 
     const mockResults = {
       domains: ['a.com', 'b.com'],
-      statuses: ['available', 'unavailable'],
+      statuses: ['available', 'unavailable']
     };
 
     listenHandlers['bulk:result'](mockResults);
