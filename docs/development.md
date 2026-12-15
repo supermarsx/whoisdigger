@@ -72,11 +72,11 @@ The [CI workflow](https://github.com/supermarsx/whoisdigger/actions/workflows/no
 packaging across six targets. The matrix and bundle formats below describe what CI is
 configured to produce, not what is already downloadable:
 
-| Platform | Architectures                         | Bundles           |
-| -------- | ------------------------------------- | ----------------- |
-| Windows  | x64 and ARM64                         | Setup EXE and MSI |
-| macOS    | Intel (x64) and Apple Silicon (ARM64) | DMG               |
-| Linux    | x64 and ARM64                         | DEB and AppImage  |
+| Platform | Architectures                         | Bundles                      |
+| -------- | ------------------------------------- | ---------------------------- |
+| Windows  | x64 and ARM64                         | Setup EXE, MSI, portable ZIP |
+| macOS    | Intel (x64) and Apple Silicon (ARM64) | DMG                          |
+| Linux    | x64 and ARM64                         | DEB, AppImage, portable ZIP  |
 
 Treat the workflow as the source of truth for successful jobs and artifacts. Check the
 native jobs and smoke results separately from frontend checks and the Pages deployment.

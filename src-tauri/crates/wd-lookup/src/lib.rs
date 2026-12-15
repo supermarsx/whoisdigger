@@ -6,7 +6,8 @@ use hickory_resolver::{
 };
 use publicsuffix::Psl;
 use serde::{Deserialize, Serialize};
-use whois_rust::{WhoIs, WhoIsLookupOptions};
+use std::{net::IpAddr, time::Duration};
+use whois_rust::{WhoIs, WhoIsLookupOptions, WhoIsServerValue};
 
 // ─── Domain Conversion ──────────────────────────────────────────────────────
 
@@ -165,46 +166,74 @@ pub fn prepare_domain(domain: &str, settings: &LookupSettings) -> String {
     d
 }
 
+const IANA_WHOIS: &str = "whois.iana.org";
+
 /// Perform a WHOIS lookup for the given domain with a configurable timeout.
 pub async fn perform_lookup(domain: &str, timeout_ms: u64) -> Result<String, String> {
-    let whois = WhoIs::from_string(&format!(
-        "{{\"server\": null, \"port\": 43, \"timeout\": {}, \"follow\": 0, \"punycode\": false}}",
-        timeout_ms
-    ))
-    .map_err(|e| e.to_string())?;
-
-    whois
-        .lookup(WhoIsLookupOptions::from_string(domain).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    lookup_whois(domain, None, 0, timeout_ms, IANA_WHOIS).await
 }
 
-/// Perform a WHOIS lookup with full settings support (follow, timeout,
-/// server, domain conversion, PSL).
+/// Perform a WHOIS lookup with full settings support.
 pub async fn perform_lookup_with_settings(
     domain: &str,
     settings: &LookupSettings,
 ) -> Result<String, String> {
-    let prepared = prepare_domain(domain, settings);
-    let follow = get_follow(settings);
-    let timeout = get_timeout(settings);
+    lookup_whois(
+        &prepare_domain(domain, settings),
+        settings.general.server.as_deref(),
+        get_follow(settings),
+        get_timeout(settings),
+        IANA_WHOIS,
+    )
+    .await
+}
 
-    let server_part = settings
-        .general
-        .server
-        .as_deref()
-        .map(|s| format!("\"server\": \"{}\"", s))
-        .unwrap_or_else(|| "\"server\": null".to_string());
+async fn lookup_whois(
+    domain: &str,
+    server: Option<&str>,
+    follow: u64,
+    timeout_ms: u64,
+    bootstrap: &str,
+) -> Result<String, String> {
+    let domain = domain.trim().trim_end_matches('.');
+    let whois = WhoIs::from_host(bootstrap).map_err(|error| error.to_string())?;
+    let mut options = WhoIsLookupOptions::from_str(domain).map_err(|error| error.to_string())?;
+    let timeout = Some(Duration::from_millis(timeout_ms));
+    options.timeout = timeout;
+    options.follow = u16::try_from(follow).map_err(|_| "WHOIS referral depth is too large")?;
 
-    let config = format!(
-        "{{{}, \"port\": 43, \"timeout\": {}, \"follow\": {}, \"punycode\": false}}",
-        server_part, timeout, follow
-    );
+    if let Some(server) = server.map(str::trim).filter(|server| !server.is_empty()) {
+        options.server = Some(WhoIsServerValue::from_string(server).map_err(|e| e.to_string())?);
+    } else {
+        // IANA identifies the initial registry. This routing step is separate from
+        // following optional registrar referrals in the registry's response.
+        let registry_key = if domain.parse::<IpAddr>().is_ok() {
+            domain.to_owned()
+        } else {
+            let ascii = idna::domain_to_ascii(domain).map_err(|e| e.to_string())?;
+            ascii.rsplit('.').next().unwrap_or(&ascii).to_ascii_lowercase()
+        };
+        let mut discovery =
+            WhoIsLookupOptions::from_string(registry_key).map_err(|e| e.to_string())?;
+        discovery.server =
+            Some(WhoIsServerValue::from_string(bootstrap).map_err(|e| e.to_string())?);
+        discovery.timeout = timeout;
+        discovery.follow = 0;
+        let response = whois.lookup_async(discovery).await.map_err(|e| e.to_string())?;
+        let registry = ["refer", "whois"]
+            .into_iter()
+            .find_map(|field| {
+                response
+                    .lines()
+                    .filter_map(|line| line.split_once(':'))
+                    .filter(|(name, _)| name.trim().eq_ignore_ascii_case(field))
+                    .find_map(|(_, value)| value.split_whitespace().next())
+            })
+            .ok_or("IANA did not list a WHOIS server for this target; try RDAP.")?;
+        options.server = Some(WhoIsServerValue::from_string(registry).map_err(|e| e.to_string())?);
+    }
 
-    let whois = WhoIs::from_string(&config).map_err(|e| e.to_string())?;
-
-    whois
-        .lookup(WhoIsLookupOptions::from_string(&prepared).map_err(|e| e.to_string())?)
-        .map_err(|e| e.to_string())
+    whois.lookup_async(options).await.map_err(|error| error.to_string())
 }
 
 /// Check if a domain has NS records via DNS resolution.
@@ -216,20 +245,43 @@ pub async fn dns_lookup(domain: &str) -> Result<bool, String> {
     .build()
     .map_err(|error| error.to_string())?;
 
-    match resolver.ns_lookup(domain).await {
+    dns_has_ns(resolver.ns_lookup(domain).await)
+}
+
+fn dns_has_ns(
+    result: Result<hickory_resolver::lookup::Lookup, hickory_resolver::net::NetError>,
+) -> Result<bool, String> {
+    use hickory_resolver::net::{DnsError, NetError, NoRecords};
+    use hickory_resolver::proto::op::ResponseCode;
+
+    match result {
         Ok(ns) => Ok(ns
             .answers()
             .iter()
             .any(|record| record.record_type() == RecordType::NS)),
-        Err(_) => Ok(false),
+        Err(NetError::Dns(DnsError::NoRecordsFound(NoRecords {
+            response_code: ResponseCode::NXDomain | ResponseCode::NoError,
+            ..
+        }))) => Ok(false),
+        Err(error) => Err(format!("DNS lookup failed: {error}")),
     }
 }
 
 /// Query the RDAP service for domain registration data.
 pub async fn rdap_lookup(domain: &str) -> Result<String, String> {
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(10))
+        .build()
+        .map_err(|error| error.to_string())?;
     let url = format!("https://rdap.org/domain/{}", domain);
-    let res = client.get(url).send().await.map_err(|e| e.to_string())?;
+    rdap_response(client.get(url)).await
+}
+
+async fn rdap_response(request: reqwest::RequestBuilder) -> Result<String, String> {
+    let res = request.send().await.map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Err(format!("RDAP lookup failed: HTTP {}", res.status()));
+    }
     res.text().await.map_err(|e| e.to_string())
 }
 
@@ -238,6 +290,98 @@ pub async fn rdap_lookup(domain: &str) -> Result<String, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+    use tokio::net::TcpListener;
+
+    #[test]
+    fn dns_negative_answers_are_not_transport_failures() {
+        use hickory_resolver::net::{DnsError, NetError, NoRecords};
+        use hickory_resolver::proto::op::{Query, ResponseCode};
+        use hickory_resolver::proto::rr::Name;
+
+        let query = Query::query(Name::from_ascii("example.com.").unwrap(), RecordType::NS);
+        for code in [ResponseCode::NXDomain, ResponseCode::NoError] {
+            let error = DnsError::NoRecordsFound(NoRecords::new(query.clone(), code)).into();
+            assert_eq!(dns_has_ns(Err(error)), Ok(false));
+        }
+        let refused = DnsError::ResponseCode(ResponseCode::Refused).into();
+        assert!(dns_has_ns(Err(refused)).is_err());
+        assert!(dns_has_ns(Err(NetError::Timeout)).is_err());
+    }
+
+    #[tokio::test]
+    async fn rdap_rejects_http_errors_instead_of_returning_the_error_body() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.unwrap();
+            let mut socket = BufReader::new(socket);
+            loop {
+                let mut line = String::new();
+                assert_ne!(socket.read_line(&mut line).await.unwrap(), 0);
+                if line == "\r\n" {
+                    break;
+                }
+            }
+            socket
+                .get_mut()
+                .write_all(b"HTTP/1.1 429 Too Many Requests\r\nContent-Length: 4\r\nConnection: close\r\n\r\nslow")
+                .await
+                .unwrap();
+        });
+        let client = reqwest::Client::builder()
+            .no_proxy()
+            .timeout(Duration::from_secs(5))
+            .build()
+            .unwrap();
+        let result = rdap_response(client.get(format!("http://{address}/domain/example.com"))).await;
+        assert!(result.unwrap_err().contains("HTTP 429"));
+        server.await.unwrap();
+    }
+
+    async fn serve_once(query: &'static str, response: String) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        tokio::spawn(async move {
+            let (socket, _) = listener.accept().await.unwrap();
+            let mut socket = BufReader::new(socket);
+            let mut line = String::new();
+            socket.read_line(&mut line).await.unwrap();
+            assert_eq!(line, query);
+            socket.get_mut().write_all(response.as_bytes()).await.unwrap();
+        });
+        address
+    }
+
+    #[tokio::test]
+    async fn whois_defaults_query_the_registry_even_without_registrar_follow() {
+        let body = "Domain Name: EXAMPLE.COM\r\n";
+        let registry = serve_once("example.com\r\n", body.into()).await;
+        let iana = serve_once("com\r\n", format!("whois: {registry}\r\n")).await;
+        assert_eq!(
+            lookup_whois("example.com", None, 0, 1000, &iana).await.unwrap(),
+            body
+        );
+    }
+
+    #[tokio::test]
+    async fn whois_custom_server_bypasses_iana_and_honors_settings() {
+        let body = "Domain Name: EXAMPLE.NET\r\n";
+        let server = serve_once("example.net\r\n", body.into()).await;
+        let settings = LookupSettings {
+            general: LookupGeneralSettings {
+                server: Some(server),
+                follow: Some(0),
+                timeout: Some(1000),
+                ..Default::default()
+            },
+            ..Default::default()
+        };
+        assert_eq!(
+            perform_lookup_with_settings("example.net", &settings).await.unwrap(),
+            body
+        );
+    }
 
     // ── Domain conversion ────────────────────────────────────────────────
 
@@ -350,21 +494,5 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(prepare_domain("héllo.com", &settings), "hllo.com");
-    }
-
-    // ── DNS / RDAP (network-dependent, edge cases only) ──────────────────
-
-    #[tokio::test]
-    async fn test_dns_lookup_edge_cases() {
-        let res = dns_lookup("non-existent-domain-123456789.com")
-            .await
-            .unwrap();
-        assert!(!res);
-    }
-
-    #[tokio::test]
-    async fn test_rdap_lookup_edge_cases() {
-        let res = rdap_lookup("invalid..domain").await;
-        assert!(res.is_err() || res.unwrap().contains("error"));
     }
 }

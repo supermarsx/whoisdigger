@@ -16,7 +16,14 @@ lookups, and working with results.
 [![Releases](https://img.shields.io/badge/releases-view%20downloads-2563eb?style=flat-square)](https://github.com/supermarsx/whoisdigger/releases)
 
 Choose your operating system and CPU in [latest release assets](https://github.com/supermarsx/whoisdigger/releases/latest).
-The **0.0.4 preview** is the older Electron app, not the current Tauri app.
+For Windows and Linux, choose the **portable ZIP** to run without an installer:
+
+| Platform | x64                                                                                                                     | ARM64                                                                                                                     |
+| -------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Windows  | [Portable ZIP](https://github.com/supermarsx/whoisdigger/releases/latest/download/whoisdigger-windows-x64-portable.zip) | [Portable ZIP](https://github.com/supermarsx/whoisdigger/releases/latest/download/whoisdigger-windows-arm64-portable.zip) |
+| Linux    | [Portable ZIP](https://github.com/supermarsx/whoisdigger/releases/latest/download/whoisdigger-linux-x64-portable.zip)   | [Portable ZIP](https://github.com/supermarsx/whoisdigger/releases/latest/download/whoisdigger-linux-arm64-portable.zip)   |
+
+Extract the ZIP before launching. The **0.0.4 preview** is the older Electron app, not the current Tauri app.
 
 **Windows (PowerShell)** and **Linux (shell)** installers detect x64 or ARM64 automatically.
 For macOS, get the DMG from Releases.

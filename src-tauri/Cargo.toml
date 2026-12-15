@@ -30,7 +30,7 @@ walkdir = "3.1.1"
 csv = "1"
 idna = "1"
 publicsuffix = { version = "2", default-features = false }
-whois-rust = "3.1.0"
+whois-rust = { version = "3.1.0", features = ["tokio"] }
 thiserror = "2.0.21"
 anyhow = "1"
 log = "0.4"
@@ -131,8 +131,3 @@ anyhow.workspace = true
 thiserror.workspace = true
 log.workspace = true
 env_logger = "0.11"
-
-[target.'cfg(windows)'.dependencies]
-# Hickory's once_cell uses critical-section on Windows. The desktop app
-# supplies the std implementation; no provider is linked by that graph.
-critical-section = { version = "1.2.0", features = ["std"] }

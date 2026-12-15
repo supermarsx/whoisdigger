@@ -5,6 +5,8 @@ edition = "2021"
 description = "WHOIS, DNS, and RDAP network lookup operations"
 
 [dependencies]
+# Hickory can need the std critical-section provider even outside the desktop app.
+critical-section = { version = "1.2.0", features = ["std"] }
 whois-rust.workspace = true
 hickory-resolver.workspace = true
 reqwest.workspace = true

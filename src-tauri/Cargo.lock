@@ -5459,6 +5459,7 @@ dependencies = [
 name = "wd-lookup"
 version = "0.1.0"
 dependencies = [
+ "critical-section",
  "hickory-resolver",
  "idna",
  "publicsuffix",
@@ -5682,6 +5683,7 @@ dependencies = [
  "encoding_rs",
  "regex",
  "serde_json",
+ "tokio",
  "validators",
 ]
 
@@ -5692,7 +5694,6 @@ dependencies = [
  "anyhow",
  "chrono",
  "clap",
- "critical-section",
  "csv",
  "env_logger",
  "futures",

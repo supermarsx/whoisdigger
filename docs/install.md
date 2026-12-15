@@ -8,27 +8,27 @@ nav_order: 1
 
 ## Choose a build
 
-- [GitHub Releases](https://github.com/supermarsx/whoisdigger/releases) lists published files. The 0.0.4 Windows 32-bit and Linux x64 ZIPs
-  are older prerelease builds of the Electron app.
-- A CI build of the current Tauri app is not a public release. To use the current code while there
-  is no compatible stable package, follow [the source build guide](development.md).
-- This documentation site is a guide, not a web-hosted copy of the desktop app.
+[GitHub Releases](https://github.com/supermarsx/whoisdigger/releases) lists published files.
+The 0.0.4 ZIPs are older prerelease builds of the Electron app, not the current Tauri app.
 
 ## Manual downloads
 
-Open [latest release assets](https://github.com/supermarsx/whoisdigger/releases/latest) and match your operating system and
-CPU to the package filename. The planned Tauri formats are:
+Open [latest release assets](https://github.com/supermarsx/whoisdigger/releases/latest) and match your operating system and CPU.
 
-| Platform | Architectures                         | Packages                                                                    |
-| -------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| Windows  | x64 and ARM64                         | Setup EXE for interactive install or MSI for standard Windows Installer use |
-| macOS    | Intel (x64) and Apple Silicon (ARM64) | DMG; open it and copy the app to Applications                               |
-| Linux    | x64 and ARM64                         | DEB for compatible Debian-based distributions, or a runnable AppImage       |
+| Platform | Architectures                         | Packages                               |
+| -------- | ------------------------------------- | -------------------------------------- |
+| Windows  | x64 and ARM64                         | Portable ZIP, Setup EXE, MSI           |
+| macOS    | Intel (x64) and Apple Silicon (ARM64) | DMG                                    |
+| Linux    | x64 and ARM64                         | Portable ZIP, standalone AppImage, DEB |
 
-These are target formats. Use only a file actually listed on the stable release page,
-and verify its digest before opening it. If that release or architecture is missing,
-use the [source build guide](development.md) rather than installing a package for a
-different CPU.
+Verify the downloaded file against the same release's `SHA256SUMS.txt`.
+
+### Run a portable ZIP
+
+- **Windows:** Extract the complete ZIP and launch `whoisdigger.exe` next to its `locales` folder. This uses the system Microsoft Edge WebView2 Runtime. It does not install WebView2 for you.
+- **Linux:** Extract the ZIP and run the enclosed AppImage. If your extractor drops the executable bit, run `chmod +x whoisdigger-linux-*.AppImage` first. The ZIP contains the same AppImage as the standalone download; normal system requirements still apply.
+
+Here, portable means **no installer**. Settings, history and cache still use the standard local application data location.
 
 ## Windows (x64 or ARM64)
 

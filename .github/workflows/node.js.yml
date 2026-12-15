@@ -63,6 +63,7 @@ jobs:
         run: npm run format:check
       - run: npm run lint
       - run: node --test scripts/test-packaged-smoke.mjs scripts/test-native-build.mjs
+      - run: python3 -m unittest discover -s scripts -p test_release_verify.py
 
   type-check:
     runs-on: ${{ matrix.os }}
@@ -232,9 +233,54 @@ jobs:
       - name: Build frontend assets
         run: npm run build
       - name: Run native application tests
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --lib
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --package whoisdigger --package wd-lookup --lib
       - name: Build Tauri installers
         run: npm run build:app -- --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
+      - name: Stage verified installers
+        shell: bash
+        run: node scripts/native-build.mjs stage "$RUST_TARGET" "$BUILD_VERSION" "$BUNDLE_DIR" native-dist
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.13'
+      - name: Build and launch the Windows portable ZIP
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $release = Split-Path $env:BUNDLE_DIR
+          $bin = Join-Path $release 'whoisdigger-gui.exe'
+          if (-not (Test-Path -LiteralPath $bin -PathType Leaf)) {
+            $bin = Join-Path $release 'whoisdigger.exe'
+          }
+          python scripts/portable_zip.py $env:RUST_TARGET native-dist --windows-exe $bin
+          if ($LASTEXITCODE -ne 0) { throw 'Portable ZIP generation failed' }
+          $zip = (Get-ChildItem native-dist -Filter '*-portable.zip').FullName
+          $dir = Join-Path $env:RUNNER_TEMP 'WhoisDiggerPortable'
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          $app = Join-Path $dir 'whoisdigger.exe'
+          $process = Start-Process $app -ArgumentList '--ci-packaged-smoke' -WorkingDirectory $env:RUNNER_TEMP -PassThru
+          try {
+            if (-not $process.WaitForExit(60000)) { throw 'Extracted GUI did not return a renderer result' }
+            if ($process.ExitCode -ne 80) { throw "Extracted GUI renderer failed (exit $($process.ExitCode))" }
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - name: Build and launch the Linux portable ZIP
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/portable_zip.py "$RUST_TARGET" native-dist
+          dir="$RUNNER_TEMP/whoisdigger-portable"
+          unzip -q native-dist/*-portable.zip -d "$dir"
+          app=("$dir"/*.AppImage)
+          test -x "${app[0]}"
+          code=0
+          (cd "$RUNNER_TEMP" && xvfb-run -a env APPIMAGE_EXTRACT_AND_RUN=1 timeout 65s "${app[0]}" --ci-packaged-smoke) || code=$?
+          if [ "$code" -ne 80 ]; then
+            echo "Extracted AppImage renderer failed (exit $code)"
+            exit 1
+          fi
       - name: Smoke-test Linux package launch
         if: runner.os == 'Linux'
         shell: bash
@@ -305,10 +351,7 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           sleep 10
           kill -0 "$pid"
-      - name: Stage verified installer formats
-        shell: bash
-        run: node scripts/native-build.mjs stage "$RUST_TARGET" "$BUILD_VERSION" "$BUNDLE_DIR" native-dist
-      - name: Upload installers for this CI run
+      - name: Upload native packages for this CI run
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: whoisdigger-tauri-${{ matrix.target }}

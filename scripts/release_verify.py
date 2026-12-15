@@ -8,19 +8,25 @@ import shutil
 import sys
 from datetime import datetime, timezone
 
+import portable_zip
+
 
 BINARIES = {
     "x86_64-pc-windows-msvc": (
         "whoisdigger-windows-x64-setup.exe", "whoisdigger-windows-x64.msi",
+        "whoisdigger-windows-x64-portable.zip",
     ),
     "aarch64-pc-windows-msvc": (
         "whoisdigger-windows-arm64-setup.exe", "whoisdigger-windows-arm64.msi",
+        "whoisdigger-windows-arm64-portable.zip",
     ),
     "x86_64-unknown-linux-gnu": (
         "whoisdigger-linux-x64.AppImage", "whoisdigger-linux-x64.deb",
+        "whoisdigger-linux-x64-portable.zip",
     ),
     "aarch64-unknown-linux-gnu": (
         "whoisdigger-linux-arm64.AppImage", "whoisdigger-linux-arm64.deb",
+        "whoisdigger-linux-arm64-portable.zip",
     ),
     "x86_64-apple-darwin": ("whoisdigger-macos-x64.dmg",),
     "aarch64-apple-darwin": ("whoisdigger-macos-arm64.dmg",),
@@ -93,11 +99,13 @@ def assemble(root, output, commit):
             directory.is_symlink() or not directory.is_dir()
             or {entry.name for entry in directory.iterdir()} != set(names)
         ):
-            raise ValueError(f"Wrong set of installers for {name}.")
+            raise ValueError(f"Wrong set of packages for {name}.")
         for filename in names:
             item = directory / filename
             if item.is_symlink() or not item.is_file() or item.stat().st_size == 0:
-                raise ValueError(f"Missing, empty or non-regular installer: {item}")
+                raise ValueError(f"Missing, empty or non-regular package: {item}")
+            if filename.endswith("-portable.zip"):
+                portable_zip.verify(item, filename.removeprefix("whoisdigger-").removesuffix("-portable.zip"))
             sources[filename] = item
     output.mkdir()
     with (output / "SHA256SUMS.txt").open("w", encoding="utf-8", newline="\n") as sums:
