@@ -1,4 +1,4 @@
-name: Node.js CI
+name: Rust and Tauri CI
 
 on:
   push:
@@ -40,7 +40,7 @@ jobs:
       - name: Check formatting
         run: npm run format:check
       - run: npm run lint
-      - run: node --test scripts/test-packaged-smoke.mjs
+      - run: node --test scripts/test-packaged-smoke.mjs scripts/test-native-build.mjs
 
   type-check:
     runs-on: ${{ matrix.os }}
@@ -114,20 +114,68 @@ jobs:
           name: merged-coverage
           path: coverage-final.json
 
+  release-plan:
+    name: Plan build version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.x
+      - name: Choose version from existing tags
+        id: version
+        run: |
+          node scripts/native-build.mjs plan release-candidate.json
+          version=$(node -p "require('./release-candidate.json').version")
+          printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: whoisdigger-release-candidate
+          path: release-candidate.json
+          if-no-files-found: error
+          overwrite: true
+
   tauri:
-    name: Tauri (${{ matrix.os }})
-    needs: type-check
+    name: Tauri (${{ matrix.target }})
+    needs: [type-check, release-plan]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
+    env:
+      RUST_TARGET: ${{ matrix.target }}
+      BUNDLE_DIR: src-tauri/target/${{ matrix.target }}/release/bundle
+      BUILD_VERSION: ${{ needs.release-plan.outputs.version }}
     strategy:
       fail-fast: false
       matrix:
         include:
           - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            package_arch: amd64
+            bundles: deb,appimage
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            package_arch: arm64
             bundles: deb,appimage
           - os: windows-2025
+            target: x86_64-pc-windows-msvc
+            pe_machine: '0x8664'
             bundles: nsis,msi
+          - os: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            pe_machine: '0xAA64'
+            bundles: nsis,msi
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            package_arch: x86_64
+            bundles: app,dmg
           - os: macos-15
+            target: aarch64-apple-darwin
+            package_arch: arm64
             bundles: app,dmg
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +183,17 @@ jobs:
         with:
           node-version: 22.x
           cache: npm
+      - name: Confirm native Rust target
+        shell: bash
+        run: |
+          host=$(rustc -vV | sed -n 's/^host: //p' | tr -d '\r')
+          if [ "$host" != "$RUST_TARGET" ]; then
+            echo "Expected native Rust host $RUST_TARGET, got $host"
+            exit 1
+          fi
+      - name: Stamp the version in the frontend and native manifests
+        shell: bash
+        run: node scripts/native-build.mjs apply "$BUILD_VERSION"
       - name: Install Linux desktop dependencies
         if: runner.os == 'Linux'
         run: |
@@ -145,15 +204,19 @@ jobs:
       - name: Build frontend assets
         run: npm run build
       - name: Run native application tests
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --lib
+        run: cargo test --locked --manifest-path src-tauri/Cargo.toml --target ${{ matrix.target }} --lib
       - name: Build Tauri installers
-        run: npm run build:app -- --bundles ${{ matrix.bundles }} -- --locked
+        run: npm run build:app -- --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
       - name: Smoke-test Linux package launch
         if: runner.os == 'Linux'
         shell: bash
         run: |
           mkdir -p "$RUNNER_TEMP/whoisdigger-deb"
-          dpkg-deb -x src-tauri/target/release/bundle/deb/*.deb "$RUNNER_TEMP/whoisdigger-deb"
+          packages=("$BUNDLE_DIR"/deb/*.deb)
+          test "${#packages[@]}" -eq 1
+          test "$(dpkg-deb --field "${packages[0]}" Architecture)" = "${{ matrix.package_arch }}"
+          test "$(dpkg-deb --field "${packages[0]}" Version)" = "$BUILD_VERSION"
+          dpkg-deb -x "${packages[0]}" "$RUNNER_TEMP/whoisdigger-deb"
           app=$(find "$RUNNER_TEMP/whoisdigger-deb/usr/bin" -type f -name 'whoisdigger*' ! -name '*cli' -print -quit)
           test -n "$app"
           code=0
@@ -163,13 +226,23 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $setup = Get-ChildItem src-tauri/target/release/bundle/nsis -Filter '*.exe' | Select-Object -First 1
+          $setup = Get-ChildItem (Join-Path $env:BUNDLE_DIR 'nsis') -Filter '*-setup.exe' | Select-Object -First 1
           if (-not $setup) { throw 'Tauri setup EXE missing' }
           $dir = Join-Path $env:RUNNER_TEMP 'WhoisDiggerSmoke'
           $install = Start-Process $setup.FullName -ArgumentList "/S /D=$dir" -PassThru -Wait
           if ($install.ExitCode -ne 0) { throw "Setup failed: $($install.ExitCode)" }
           $app = Get-ChildItem $dir -Filter 'whoisdigger*.exe' | Where-Object Name -NotMatch 'cli' | Select-Object -First 1
           if (-not $app) { throw 'Installed GUI executable missing' }
+          $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($app.FullName))
+          try {
+            if ($reader.ReadUInt16() -ne 0x5A4D) { throw 'Installed GUI is not a PE executable' }
+            $reader.BaseStream.Position = 0x3C
+            $reader.BaseStream.Position = $reader.ReadUInt32()
+            if ($reader.ReadUInt32() -ne 0x4550) { throw 'Installed GUI PE signature is invalid' }
+            if ($reader.ReadUInt16() -ne ${{ matrix.pe_machine }}) { throw 'Installed GUI has the wrong machine architecture' }
+          } finally {
+            $reader.Dispose()
+          }
           $process = Start-Process $app.FullName -ArgumentList '--ci-packaged-smoke' -WorkingDirectory $env:RUNNER_TEMP -PassThru
           $failure = @{
             0 = 'GUI exited normally before the smoke probe completed'
@@ -193,23 +266,24 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          app=$(find "$GITHUB_WORKSPACE/src-tauri/target/release/bundle/macos" -maxdepth 1 -type d -name '*.app' | head -n 1)
+          app=$(find "$GITHUB_WORKSPACE/$BUNDLE_DIR/macos" -maxdepth 1 -type d -name '*.app' | head -n 1)
           test -n "$app"
           binary=$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Contents/Info.plist")
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist")" = "$BUILD_VERSION"
+          test "$(lipo -archs "$app/Contents/MacOS/$binary")" = "${{ matrix.package_arch }}"
           cd "$RUNNER_TEMP"
           "$app/Contents/MacOS/$binary" &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           sleep 10
           kill -0 "$pid"
+      - name: Stage verified installer formats
+        shell: bash
+        run: node scripts/native-build.mjs stage "$RUST_TARGET" "$BUILD_VERSION" "$BUNDLE_DIR" native-dist
       - name: Upload installers for this CI run
         uses: actions/upload-artifact@v4
         with:
-          name: whoisdigger-tauri-${{ matrix.os }}
-          path: |
-            src-tauri/target/release/bundle/**/*.deb
-            src-tauri/target/release/bundle/**/*.AppImage
-            src-tauri/target/release/bundle/**/*.exe
-            src-tauri/target/release/bundle/**/*.msi
-            src-tauri/target/release/bundle/**/*.dmg
+          name: whoisdigger-tauri-${{ matrix.target }}
+          path: native-dist/*
           if-no-files-found: error
+          overwrite: true

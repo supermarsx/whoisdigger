@@ -9,15 +9,19 @@
     exit 1
   }
 
-  [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] ||
-    die 'This helper supports Linux x64 only.'
+  [ "$(uname -s)" = Linux ] || die 'This helper supports Linux only.'
+  case "$(uname -m)" in
+    x86_64) arch=x64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) die 'This helper supports Linux x64 and ARM64 only.' ;;
+  esac
   for dependency in curl python3 mktemp sha256sum; do
     command -v "$dependency" >/dev/null 2>&1 || die "Missing dependency: $dependency"
   done
 
   repo=https://github.com/supermarsx/whoisdigger
   metadata_url=https://api.github.com/repos/supermarsx/whoisdigger/releases/latest
-  asset=whoisdigger-linux-x64.AppImage
+  asset=whoisdigger-linux-$arch.AppImage
   tmp=$(mktemp -d)
   staged=
   trap 'rm -rf -- "$tmp"; if [ -n "$staged" ]; then rm -f -- "$staged"; fi' 0
@@ -44,13 +48,13 @@ if not isinstance(tag, str) or re.fullmatch(r"v?[0-9]+(?:\.[0-9]+){1,2}", tag) i
     sys.exit("Unsupported release tag.")
 matches = [asset for asset in release.get("assets", []) if asset.get("name") == sys.argv[2]]
 if len(matches) != 1:
-    sys.exit("No unique Linux x64 package found.")
+    sys.exit("No unique Linux package for this architecture found.")
 digest = matches[0].get("digest")
 if not isinstance(digest, str) or re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest) is None:
     sys.exit("No valid SHA-256 digest found in release metadata.")
 print(tag, digest[7:].lower())
 PY
-    die "No verifiable Linux x64 package is available. See $repo/releases."
+    die "No verifiable Linux package for $arch is available. See $repo/releases."
 
   read -r tag expected <"$tmp/metadata"
   download "$repo/releases/download/$tag/$asset" "$tmp/$asset" || die 'Asset download failed.'

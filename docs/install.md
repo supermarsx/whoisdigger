@@ -14,9 +14,25 @@ nav_order: 1
   is no compatible stable package, follow [the source build guide](development.md).
 - This documentation site is a guide, not a web-hosted copy of the desktop app.
 
-## Windows x64
+## Manual downloads
 
-The release helper expects an x64 Setup EXE. It downloads it, verifies its SHA-256 digest, and
+Open [latest release assets](https://github.com/supermarsx/whoisdigger/releases/latest) and match your operating system and
+CPU to the package filename. The planned Tauri formats are:
+
+| Platform | Architectures                         | Packages                                                                    |
+| -------- | ------------------------------------- | --------------------------------------------------------------------------- |
+| Windows  | x64 and ARM64                         | Setup EXE for interactive install or MSI for standard Windows Installer use |
+| macOS    | Intel (x64) and Apple Silicon (ARM64) | DMG; open it and copy the app to Applications                               |
+| Linux    | x64 and ARM64                         | DEB for compatible Debian-based distributions, or a runnable AppImage       |
+
+These are target formats. Use only a file actually listed on the stable release page,
+and verify its digest before opening it. If that release or architecture is missing,
+use the [source build guide](development.md) rather than installing a package for a
+different CPU.
+
+## Windows (x64 or ARM64)
+
+The release helper selects the Setup EXE for your CPU. It downloads it, verifies its SHA-256 digest, and
 opens the normal installer (not a silent install). Windows may display a publisher warning for
 unsigned releases.
 
@@ -34,9 +50,9 @@ Get-Content .\install-whoisdigger.ps1
 
 Use **Installed apps** in Windows to uninstall a Setup EXE installation.
 
-## Linux x64
+## Linux (x64 or ARM64)
 
-The helper needs `curl` and `python3`. It verifies the AppImage and installs it to
+The helper needs `curl` and `python3`. It selects and verifies the AppImage for your CPU and installs it to
 `~/.local/bin/whoisdigger` (or `$XDG_BIN_HOME/whoisdigger` if set). It does not need `sudo`,
 modify your PATH, or launch the app.
 
@@ -57,12 +73,12 @@ AppImage's FUSE or system WebView dependencies, consult its AppImage packaging d
 [build from source](development.md). Uninstall by removing the executable you installed; it does
 not automatically delete [your local data](settings.md#local-data-and-privacy).
 
-## What the helper verifies
+## What the helpers verify
 
-Both scripts query the repository's latest stable release and require exactly one canonical asset:
+Both scripts query the repository's latest stable release and select the single matching asset for your operating system and CPU:
 
-- `whoisdigger-windows-x64-setup.exe`
-- `whoisdigger-linux-x64.AppImage`
+- Windows: `whoisdigger-windows-x64-setup.exe` or `whoisdigger-windows-arm64-setup.exe`
+- Linux: `whoisdigger-linux-x64.AppImage` or `whoisdigger-linux-arm64.AppImage`
 
 Each downloaded file must match the SHA-256 digest in the GitHub release API. A missing asset,
 missing digest, network failure, or mismatch stops installation. This detects a corrupted or
@@ -70,6 +86,6 @@ unexpected asset; it is not publisher signing or an independent signature on the
 The pipe-to-shell commands execute the installer **script** from the repository before it can
 verify the **package**; use the inspection option if you do not want that behavior.
 
-You can also compare a manually downloaded file against its GitHub Release digest with
+Compare manual downloads against `SHA256SUMS.txt` from the same release. For example, use
 `Get-FileHash .\whoisdigger-windows-x64-setup.exe -Algorithm SHA256` on Windows or
 `sha256sum whoisdigger-linux-x64.AppImage` on Linux.

@@ -1,0 +1,135 @@
+name: Automatic Tauri release
+
+on:
+  workflow_run:
+    workflows: ['Rust and Tauri CI']
+    types: [completed]
+    branches: [master]
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: whoisdigger-stable-release-master
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'master' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+      CI_RUN_ID: ${{ github.event.workflow_run.id }}
+    steps:
+      - name: Check that the successful run is still current
+        id: current
+        shell: bash
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha)
+          if [ "$head" = "$SOURCE_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Not publishing a superseded commit."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.current.outputs.current == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: steps.current.outputs.current == 'true'
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: whoisdigger-release-candidate
+          path: release-input
+      - name: Validate release candidate
+        if: steps.current.outputs.current == 'true'
+        id: candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(python3 scripts/release_verify.py candidate "$SOURCE_SHA")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        if: steps.candidate.outputs.version != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: whoisdigger-tauri-*
+          path: release-input
+      - name: Verify the native release archive inventory and checksums
+        if: steps.candidate.outputs.version != ''
+        run: python3 scripts/release_verify.py assemble "$SOURCE_SHA"
+      - name: Upload and publish one stable release
+        if: steps.candidate.outputs.version != ''
+        env:
+          VERSION: ${{ steps.candidate.outputs.version }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$VERSION"
+          latest_master() {
+            gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/master" --jq .object.sha
+          }
+          if [ "$(latest_master)" != "$SOURCE_SHA" ]; then
+            echo "Not publishing a superseded commit."
+            exit 0
+          fi
+          releases=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | [.tag_name,.target_commitish] | @tsv')
+          if awk -F '\t' -v tag="$tag" -v sha="$SOURCE_SHA" '$1 == tag || $2 == sha { found=1 } END { exit !found }' <<< "$releases"; then
+            echo "This version or commit already has a release or draft; leaving it untouched."
+            exit 0
+          fi
+          if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists; leaving it untouched."
+            exit 0
+          else
+            code=$?
+            test "$code" -eq 2
+          fi
+          tags=$(git ls-remote --tags --refs origin | cut -f2 | sed 's@^refs/tags/@@')
+          printf '%s\n' "$tags" | python3 scripts/release_verify.py sequence "$VERSION"
+          # Create the empty draft first. Cleanup is scoped to the immutable
+          # numeric ID of our draft, never somebody else's tag or release.
+          draft_id=$(gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$tag" -f target_commitish="$SOURCE_SHA" -f name="WhoisDigger $VERSION" \
+            -F draft=true -F prerelease=false -F generate_release_notes=true --jq .id)
+          test "$draft_id" -gt 0
+          cleanup() {
+            state=$(gh api "repos/$GITHUB_REPOSITORY/releases/$draft_id" --jq .draft) || return
+            if [ "$state" = true ]; then
+              gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/$draft_id"
+            fi
+          }
+          trap cleanup EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+          gh release upload "$tag" release-output/* --repo "$GITHUB_REPOSITORY"
+          local_assets=$(
+            cd release-output
+            for file in *; do
+              digest=$(sha256sum -- "$file" | cut -d ' ' -f1)
+              printf '%s\tsha256:%s\n' "$file" "$digest"
+            done | LC_ALL=C sort
+          )
+          for attempt in 1 2 3; do
+            remote_assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$draft_id/assets?per_page=100" --jq '.[] | [.name,.digest] | @tsv' | LC_ALL=C sort)
+            if [ "$remote_assets" = "$local_assets" ]; then break; fi
+            sleep 3
+          done
+          test "$remote_assets" = "$local_assets"
+          if [ "$(latest_master)" != "$SOURCE_SHA" ]; then
+            echo "Master changed; removing this run's unpublished draft."
+            exit 0
+          fi
+          gh api --method PATCH "repos/$GITHUB_REPOSITORY/releases/$draft_id" -F draft=false -f make_latest=true --jq .html_url
+          trap - EXIT INT TERM

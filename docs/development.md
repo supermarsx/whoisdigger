@@ -19,6 +19,15 @@ npm ci
 npm start
 ```
 
+To clone and launch from a shell in one line after installing the prerequisites:
+
+```sh
+git clone https://github.com/supermarsx/whoisdigger.git && cd whoisdigger && npm ci && npm start
+```
+
+You can also [download a repository snapshot](https://github.com/supermarsx/whoisdigger/archive/refs/heads/master.zip)
+instead of cloning.
+
 ## Build and test
 
 ```sh
@@ -40,6 +49,33 @@ cargo build --locked --release --manifest-path src-tauri/Cargo.toml --bin whoisd
 For frontend changes, `npm run dev` starts the watcher and Tauri. Templates live under
 `app/html/templates`, UI source under `app/ts`, locale JSON under `app/locales`, and
 Tauri commands under `src-tauri/src/tauri_app/commands`.
+
+## CI and release lifecycle
+
+The [CI workflow](https://github.com/supermarsx/whoisdigger/actions/workflows/node.js.yml) runs the app checks and native Tauri
+packaging across six targets. The matrix and bundle formats below describe what CI is
+configured to produce, not what is already downloadable:
+
+| Platform | Architectures                         | Bundles           |
+| -------- | ------------------------------------- | ----------------- |
+| Windows  | x64 and ARM64                         | Setup EXE and MSI |
+| macOS    | Intel (x64) and Apple Silicon (ARM64) | DMG               |
+| Linux    | x64 and ARM64                         | DEB and AppImage  |
+
+Treat the workflow as the source of truth for successful jobs and artifacts. Check the
+native jobs and smoke results separately from frontend checks and the Pages deployment.
+
+The [rolling release workflow](https://github.com/supermarsx/whoisdigger/actions/workflows/rolling-release.yml)
+uses versions in the form `1.YY.N` (Git tag `v1.YY.N`): `YY` is the two-digit UTC calendar year and `N` is
+the release sequence for that year. The package version is applied at build time, rather
+than committed back to the source files. A release must come from a green commit that is still
+the tip of `master`. New pushes supersede stale candidates. The workflow stages assets
+as a draft, verifies the complete package set, then publishes one stable release for the
+eligible commit. CI artifacts and drafts are not published releases.
+
+For release verification, check that GitHub shows a published stable tag and the expected
+assets for all six targets. Compare each file's SHA-256 with the release's `SHA256SUMS.txt`
+before using it. See [installation and verification](install.md) for user-facing instructions.
 
 ## Preview the website
 
