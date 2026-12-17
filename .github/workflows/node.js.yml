@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - master
+      - diagnostics/integrated-file-input-dom
     tags:
       - '*'
   pull_request:
