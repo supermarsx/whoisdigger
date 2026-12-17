@@ -16,10 +16,24 @@ import { formatString } from '../../common/stringformat.js';
 import { settings } from '../state/settings-store.js';
 import { IpcChannel } from '../../common/ipcChannels.js';
 import { FileWatcherManager } from '../../utils/fileWatcher.js';
+import { FileSelection } from '../../utils/fileSelection.js';
 
 let bwFilePath: string | null = null;
 let bwLineCount = 0;
 const watcher = new FileWatcherManager(watch);
+const selection = new FileSelection();
+
+function showFileError(message: string): void {
+  const notice = qs('#bwFileSelectionError');
+  if (notice) {
+    notice.textContent = message;
+    notice.classList.toggle('is-hidden', !message);
+  }
+  if (message) {
+    qs('#bwFileinputloading')!.classList.add('is-hidden');
+    qs('#bwEntry')!.classList.remove('is-hidden');
+  }
+}
 
 function getTimingOptions() {
   return {
@@ -60,12 +74,16 @@ function renderFileInfo(info: FileInfoResult): void {
   }
 }
 
-async function refreshBwFile(pathToFile: string): Promise<void> {
+async function refreshBwFile(pathToFile: string, selected: number): Promise<void> {
+  const request = selection.read(selected);
+  if (!request) return;
   try {
     const info = await fileInfo(pathToFile, getTimingOptions());
+    if (!request()) return;
+    bwLineCount = info.lineCount;
     renderFileInfo(info);
   } catch (e) {
-    error(`Failed to reload file: ${e}`);
+    if (request()) error(`Failed to reload file: ${e}`);
   }
 }
 
@@ -73,39 +91,40 @@ async function handleFileConfirmation(
   filePath: string | string[] | null = null,
   isDragDrop = false
 ): Promise<void> {
+  const selected = selection.select();
+  showFileError('');
   watcher.close();
-
-  const chosenPath = Array.isArray(filePath)
-    ? filePath
-      ? (filePath as string[])[0]
-      : null
-    : (filePath as string | null);
-
+  bwFilePath = null;
+  bwLineCount = 0;
+  qs('#bwFileinputconfirm')!.classList.add('is-hidden');
+  const chosenPath = Array.isArray(filePath) ? filePath[0] : filePath;
   debug(filePath);
-  if (filePath === undefined || filePath == '' || filePath === null) {
+  if (!chosenPath) {
     debug(filePath);
     qs('#bwFileinputloading')!.classList.add('is-hidden');
     qs('#bwEntry')!.classList.remove('is-hidden');
   } else {
-    qs('#bwLoadingInfo')!.textContent = 'Loading file info...';
+    qs('#bwFileSpanInfo')!.textContent = 'Loading file info...';
     if (isDragDrop === true) {
       qs('#bwEntry')!.classList.add('is-hidden');
       qs('#bwFileinputloading')!.classList.remove('is-hidden');
     }
 
-    const targetPath = Array.isArray(filePath) ? (filePath as string[])[0] : (filePath as string);
+    const request = selection.read(selected)!;
 
     let info: FileInfoResult;
     try {
-      info = await fileInfo(targetPath, getTimingOptions());
+      info = await fileInfo(chosenPath, getTimingOptions());
     } catch (e) {
+      if (!request()) return;
       error(`Failed to read file: ${e}`);
-      qs('#bwFileSpanInfo')!.textContent = 'Failed to load file';
+      showFileError('Could not load the file. Choose another file or try again.');
       return;
     }
 
     // Store file path for later use (content stays server-side)
-    bwFilePath = targetPath;
+    if (!request()) return;
+    bwFilePath = chosenPath;
     bwLineCount = info.lineCount;
 
     qs('#bwFileinputloading')!.classList.add('is-hidden');
@@ -115,10 +134,12 @@ async function handleFileConfirmation(
     debug(info.filePreview);
     debug(info.lineCount);
 
-    if (chosenPath) {
+    try {
       await watcher.watch('bw', chosenPath, { persistent: false }, (evt) => {
-        if (evt.event === 'change') void refreshBwFile(chosenPath);
+        if (evt.event === 'change') void refreshBwFile(chosenPath, selected);
       });
+    } catch (e) {
+      if (selection.isCurrent(selected)) error(`Failed to watch file: ${e}`);
     }
   }
 
@@ -148,9 +169,18 @@ void on('click', '#bwEntryButtonFile', () => {
   qs('#bwEntry')!.classList.add('is-hidden');
   const loader = qs('#bwFileinputloading')!;
   loader.classList.remove('is-hidden');
+  const selected = selection.select();
   setTimeout(async () => {
-    const filePath = await openTextFileDialog();
-    await handleFileConfirmation(filePath as string | string[] | null);
+    try {
+      if (!selection.isCurrent(selected)) return;
+      const filePath = await openTextFileDialog();
+      if (selection.isCurrent(selected)) await handleFileConfirmation(filePath);
+    } catch (e) {
+      if (!selection.isCurrent(selected)) return;
+      error(`Failed to open file picker: ${e}`);
+      await handleFileConfirmation();
+      showFileError('Could not open the file picker. Try again.');
+    }
   }, 10);
 });
 
@@ -159,7 +189,10 @@ void on('click', '#bwEntryButtonFile', () => {
     File Input, cancel file confirmation
  */
 void on('click', '#bwFileButtonCancel', () => {
+  selection.select();
   watcher.close();
+  bwFilePath = null;
+  bwLineCount = 0;
   qs('#bwFileinputconfirm')!.classList.add('is-hidden');
   qs('#bwEntry')!.classList.remove('is-hidden');
 });
@@ -169,8 +202,9 @@ void on('click', '#bwFileButtonCancel', () => {
     File Input, proceed to bulk whois
  */
 void on('click', '#bwFileButtonConfirm', () => {
-  watcher.close();
   if (!bwFilePath) return;
+  selection.select();
+  watcher.close();
   const input = qs<HTMLInputElement>('#bwFileInputTlds');
   const bwTldsArray = (input?.value || '')
     .split(',')
