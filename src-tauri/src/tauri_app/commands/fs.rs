@@ -1,4 +1,7 @@
+use std::io;
+
 use tauri::Runtime;
+use tokio::io::{AsyncRead, AsyncReadExt};
 
 use crate::tauri_app::support::{
     byte_to_human_file_size, compute_estimates, epoch_ms_from_metadata, iso_from_system_time,
@@ -129,17 +132,14 @@ pub async fn file_info<R: Runtime>(
     let metadata = tokio::fs::metadata(&validated)
         .await
         .map_err(|e| e.to_string())?;
-    let content = tokio::fs::read_to_string(&validated)
+    let file = tokio::fs::File::open(&validated)
+        .await
+        .map_err(|e| e.to_string())?;
+    let (line_count, file_preview) = scan_file_info(file, 8192)
         .await
         .map_err(|e| e.to_string())?;
 
     let use_si = si.unwrap_or(true);
-    let line_count = content.lines().count();
-    let file_preview = if content.len() > 50 {
-        content[..50].to_string()
-    } else {
-        content.clone()
-    };
 
     let mtime_ms = epoch_ms_from_metadata(&metadata).unwrap_or(0);
     let mtime_formatted = metadata.modified().ok().map(iso_from_system_time);
@@ -198,4 +198,81 @@ pub async fn convert_file_size(bytes: u64, si: Option<bool>) -> String {
 #[tauri::command]
 pub async fn convert_duration(duration_ms: u64) -> String {
     ms_to_human_time(duration_ms)
+}
+
+// Keep no more than one read plus three bytes of an unfinished UTF-8 scalar,
+// even when the file contains a single line of arbitrary length.
+async fn scan_file_info(
+    mut file: impl AsyncRead + Unpin,
+    chunk_size: usize,
+) -> io::Result<(usize, String)> {
+    let mut buffer = [0; 8192 + 3];
+    let chunk_size = chunk_size.clamp(1, 8192);
+    let mut carry = 0;
+    let mut line_count = 0;
+    let mut last_byte = None;
+    let mut preview = String::new();
+    let mut remaining = 50;
+
+    loop {
+        let read = file.read(&mut buffer[carry..carry + chunk_size]).await?;
+        if read == 0 {
+            if carry != 0 {
+                return Err(io::Error::new(io::ErrorKind::InvalidData, "Incomplete UTF-8"));
+            }
+            break;
+        }
+        let end = carry + read;
+        let (valid, pending) = match std::str::from_utf8(&buffer[..end]) {
+            Ok(valid) => (valid, 0),
+            Err(error) if error.error_len().is_none() => {
+                let prefix = error.valid_up_to();
+                let valid = std::str::from_utf8(&buffer[..prefix]).map_err(io::Error::other)?;
+                (valid, end - prefix)
+            }
+            Err(error) => return Err(io::Error::new(io::ErrorKind::InvalidData, error)),
+        };
+        let bytes = valid.as_bytes();
+        line_count += bytes.iter().filter(|&&byte| byte == b'\n').count();
+        if let Some(&byte) = bytes.last() {
+            last_byte = Some(byte);
+        }
+        for ch in valid.chars().take(remaining) {
+            preview.push(ch);
+            remaining -= 1;
+        }
+        carry = pending;
+        buffer.copy_within(end - carry..end, 0);
+    }
+    // str::lines() counts LF separators plus any final nonempty segment.
+    line_count += usize::from(last_byte.is_some_and(|byte| byte != b'\n'));
+    Ok((line_count, preview))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::scan_file_info;
+    use std::io::ErrorKind;
+
+    #[tokio::test]
+    async fn streamed_file_info_matches_string_lines_and_character_preview() {
+        let long = format!("{}çã界😀\r\n{}", "a".repeat(49), "界".repeat(65_536));
+        for text in ["", "\r", "\n", "\r\n", "\r\n\n", "a\rb\r\nc\n", "ação.example", &long] {
+            for chunk in [1, 3, 17, 8192] {
+                let expected = (text.lines().count(), text.chars().take(50).collect());
+                assert_eq!(scan_file_info(text.as_bytes(), chunk).await.unwrap(), expected);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn streamed_file_info_validates_past_the_preview_and_through_eof() {
+        let mut bytes = vec![b'a'; 80];
+        bytes.extend([0xf0, 0x9f]);
+        for chunk in [1, 8192] {
+            assert_eq!(scan_file_info(bytes.as_slice(), chunk).await.unwrap_err().kind(), ErrorKind::InvalidData);
+        }
+        bytes.push(0xff);
+        assert_eq!(scan_file_info(bytes.as_slice(), 1).await.unwrap_err().kind(), ErrorKind::InvalidData);
+    }
 }
