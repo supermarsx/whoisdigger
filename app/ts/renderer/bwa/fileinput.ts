@@ -15,9 +15,24 @@ debug('loaded');
 import { formatString } from '../../common/stringformat.js';
 import { renderAnalyser } from './analyser.js';
 import { FileWatcherManager } from '../../utils/fileWatcher.js';
+import { FileSelection } from '../../utils/fileSelection.js';
 
 let bwaFileContents: any;
 const watcher = new FileWatcherManager(watch);
+const selection = new FileSelection();
+
+function showFileError(message: string): void {
+  const notice = qs('#bwaFileSelectionError');
+  if (notice) {
+    notice.textContent = message;
+    notice.classList.toggle('is-hidden', !message);
+  }
+  if (message) {
+    qs('#bwaFileinputloading')!.classList.add('is-hidden');
+    qs('#bwaEntry')!.classList.remove('is-hidden');
+  }
+}
+
 
 function renderBwaFileInfo(info: FileInfoResult, lineCount: number, preview: string, errors: string): void {
   qs('#bwaFileTdFilename')!.textContent = info.filename;
@@ -29,19 +44,24 @@ function renderBwaFileInfo(info: FileInfoResult, lineCount: number, preview: str
   qs('#bwaFileTextareaErrors')!.textContent = errors || 'No errors';
 }
 
-async function refreshBwaFile(pathToFile: string): Promise<void> {
+function useParsedFile(info: FileInfoResult, contents: any): void {
+  const lineCount = contents.data.length;
+  const preview = JSON.stringify(contents.data[0], null, '\t')?.slice(0, 50) ?? '';
+  const errors = JSON.stringify(contents.errors).slice(1, -1);
+  renderBwaFileInfo(info, lineCount, preview, errors);
+  bwaFileContents = contents;
+}
+
+async function refreshBwaFile(pathToFile: string, selected: number): Promise<void> {
+  const request = selection.read(selected);
+  if (!request) return;
   try {
     const info = await fileInfo(pathToFile, { si: settings.lookupMisc.useStandardSize });
-    bwaFileContents = await csvParseFile(pathToFile);
-    const lineCount = bwaFileContents.data.length;
-    let preview = '';
-    try {
-      preview = JSON.stringify(bwaFileContents.data[0], null, '\t').substring(0, 50);
-    } catch { /* empty */ }
-    const errors = JSON.stringify(bwaFileContents.errors).slice(1, -1);
-    renderBwaFileInfo(info, lineCount, preview, errors);
+    if (!request()) return;
+    const contents = await csvParseFile(pathToFile);
+    if (request()) useParsedFile(info, contents);
   } catch (e) {
-    error(`Failed to reload file: ${e}`);
+    if (request()) error(`Failed to reload file: ${e}`);
   }
 }
 
@@ -52,17 +72,16 @@ async function handleFileConfirmation(
   filePath: string | string[] | null = null,
   isDragDrop = false
 ) {
+  const selected = selection.select();
+  showFileError('');
   watcher.close();
-
-  const chosenPath = Array.isArray(filePath)
-    ? filePath
-      ? (filePath as string[])[0]
-      : null
-    : (filePath as string | null);
+  bwaFileContents = undefined;
+  qs('#bwaFileinputconfirm')!.classList.add('is-hidden');
+  const chosenPath = Array.isArray(filePath) ? filePath[0] : filePath;
 
   qs('#bwaFileSpanInfo')!.textContent = 'Waiting for file...';
 
-  if (filePath === undefined || filePath == '' || filePath === null) {
+  if (!chosenPath) {
     qs('#bwaFileinputloading')!.classList.add('is-hidden');
     qs('#bwaEntry')!.classList.remove('is-hidden');
     return;
@@ -74,35 +93,30 @@ async function handleFileConfirmation(
     qs('#bwaFileinputloading')!.classList.remove('is-hidden');
   }
 
-  const targetPath = Array.isArray(filePath) ? (filePath as string[])[0] : (filePath as string);
-
-  let info: FileInfoResult;
+  const request = selection.read(selected)!;
   try {
-    info = await fileInfo(targetPath, { si: settings.lookupMisc.useStandardSize });
+    const info = await fileInfo(chosenPath, { si: settings.lookupMisc.useStandardSize });
+    if (!request()) return;
     qs('#bwaFileSpanInfo')!.textContent = 'Loading file contents...';
-    bwaFileContents = await csvParseFile(targetPath);
+    const contents = await csvParseFile(chosenPath);
+    if (!request()) return;
+    useParsedFile(info, contents);
   } catch (e) {
+    if (!request()) return;
     error(`Failed to read file: ${e}`);
-    qs('#bwaFileSpanInfo')!.textContent = 'Failed to load file';
+    showFileError('Could not load the file. Choose another file or try again.');
     return;
   }
-
-  const lineCount = bwaFileContents.data.length;
-  let preview = '';
-  try {
-    preview = JSON.stringify(bwaFileContents.data[0], null, '\t').substring(0, 50);
-  } catch { /* empty */ }
-  const errors = JSON.stringify(bwaFileContents.errors).slice(1, -1);
 
   qs('#bwaFileinputloading')!.classList.add('is-hidden');
   qs('#bwaFileinputconfirm')!.classList.remove('is-hidden');
 
-  renderBwaFileInfo(info, lineCount, preview, errors);
-
-  if (chosenPath) {
+  try {
     await watcher.watch('bwa', chosenPath, { persistent: false }, (evt) => {
-      if (evt.event === 'change') void refreshBwaFile(chosenPath);
+      if (evt.event === 'change') void refreshBwaFile(chosenPath, selected);
     });
+  } catch (e) {
+    if (selection.isCurrent(selected)) error(`Failed to watch file: ${e}`);
   }
 }
 
@@ -118,9 +132,18 @@ void on('click', '#bwaEntryButtonOpen', () => {
   qs('#bwaEntry')!.classList.add('is-hidden');
   const loader = qs('#bwaFileinputloading')!;
   loader.classList.remove('is-hidden');
+  const selected = selection.select();
   setTimeout(async () => {
-    const filePath = await openCsvJsonDialog();
-    void handleFileConfirmation(filePath);
+    try {
+      if (!selection.isCurrent(selected)) return;
+      const filePath = await openCsvJsonDialog();
+      if (selection.isCurrent(selected)) await handleFileConfirmation(filePath);
+    } catch (e) {
+      if (!selection.isCurrent(selected)) return;
+      error(`Failed to open file picker: ${e}`);
+      await handleFileConfirmation();
+      showFileError('Could not open the file picker. Try again.');
+    }
   }, 10);
 });
 
@@ -129,7 +152,9 @@ void on('click', '#bwaEntryButtonOpen', () => {
     Bulk whois, file input, cancel button, file confirmation
  */
 void on('click', '#bwaFileinputconfirmButtonCancel', () => {
+  selection.select();
   watcher.close();
+  bwaFileContents = undefined;
   qs('#bwaFileinputconfirm')!.classList.add('is-hidden');
   qs('#bwaEntry')!.classList.remove('is-hidden');
 });
@@ -139,9 +164,16 @@ void on('click', '#bwaFileinputconfirmButtonCancel', () => {
     Bulk whois, file input, start button, file confirmation
  */
 void on('click', '#bwaFileinputconfirmButtonStart', () => {
+  const contents = bwaFileContents;
+  if (!contents) return;
+  const selected = selection.select();
   watcher.close();
   void (async () => {
-    const data = await bwaAnalyserStart(bwaFileContents);
-    renderAnalyser(data);
+    try {
+      const data = await bwaAnalyserStart(contents);
+      if (selection.isCurrent(selected)) renderAnalyser(data);
+    } catch (e) {
+      if (selection.isCurrent(selected)) error(`Failed to start analysis: ${e}`);
+    }
   })();
 });
