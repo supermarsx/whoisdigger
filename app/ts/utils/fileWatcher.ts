@@ -19,6 +19,7 @@ export type WatchFn = (
 
 export class FileWatcherManager {
   private watcher: { close: () => void } | undefined;
+  private generation = 0;
   constructor(private readonly watchFn: WatchFn) {}
 
   async watch(
@@ -28,13 +29,27 @@ export class FileWatcherManager {
     cb: (evt: WatchEvent) => void
   ): Promise<void> {
     this.close();
-    this.watcher = await this.watchFn(prefix, path, opts, cb);
+    const generation = this.generation;
+    let watcher: { close: () => void };
+    try {
+      watcher = await this.watchFn(prefix, path, opts, (evt) => {
+        if (generation === this.generation) cb(evt);
+      });
+    } catch (error) {
+      if (generation === this.generation) throw error;
+      return;
+    }
+    if (generation !== this.generation) {
+      watcher.close();
+      return;
+    }
+    this.watcher = watcher;
   }
 
   close(): void {
-    if (this.watcher) {
-      this.watcher.close();
-      this.watcher = undefined;
-    }
+    this.generation += 1;
+    const watcher = this.watcher;
+    this.watcher = undefined;
+    watcher?.close();
   }
 }

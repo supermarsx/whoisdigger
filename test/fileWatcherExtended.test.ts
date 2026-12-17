@@ -12,13 +12,21 @@ import {
 describe('FileWatcherManager (extended)', () => {
   test('watch() calls the provided watchFn', async () => {
     const closeFn = jest.fn();
-    const watchFn: WatchFn = jest.fn().mockResolvedValue({ close: closeFn });
+    const watchFn = jest.fn().mockResolvedValue({ close: closeFn });
     const mgr = new FileWatcherManager(watchFn);
 
     const cb = jest.fn();
     await mgr.watch('prefix', '/path', { recursive: true }, cb);
 
-    expect(watchFn).toHaveBeenCalledWith('prefix', '/path', { recursive: true }, cb);
+    expect(watchFn).toHaveBeenCalledWith(
+      'prefix',
+      '/path',
+      { recursive: true },
+      expect.any(Function)
+    );
+    const change = { event: 'change', filename: null };
+    watchFn.mock.calls[0][3](change);
+    expect(cb).toHaveBeenCalledWith(change);
   });
 
   test('watch() closes previous watcher before starting new one', async () => {
