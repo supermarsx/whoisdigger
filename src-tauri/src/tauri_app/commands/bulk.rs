@@ -8,12 +8,32 @@ use crate::{
 use futures::future::join_all;
 use rayon::prelude::*;
 use tauri::{Emitter, Runtime};
-use tokio::sync::Semaphore;
+use tokio::sync::{Mutex, Semaphore, SemaphorePermit};
 
 use crate::tauri_app::{
-    state::AppState,
+    state::{AppState, BulkLookupState},
     support::{domain_status_to_string, BulkProgress},
 };
+
+// A task waiting for a slot must check the controls after it gets the slot.
+async fn admit_lookup<'a>(
+    semaphore: &'a Semaphore,
+    state: &Mutex<BulkLookupState>,
+) -> Result<SemaphorePermit<'a>, &'static str> {
+    let permit = semaphore.acquire().await.map_err(|_| "Semaphore closed")?;
+    loop {
+        {
+            let state = state.lock().await;
+            if state.stopped {
+                return Err("Stopped");
+            }
+            if !state.paused {
+                return Ok(permit);
+            }
+        }
+        tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
+    }
+}
 
 #[tauri::command]
 pub async fn bulk_whois_lookup<R: Runtime>(
@@ -24,6 +44,9 @@ pub async fn bulk_whois_lookup<R: Runtime>(
     concurrency: usize,
     timeout_ms: u64,
 ) -> Result<Vec<BulkResult>, String> {
+    if concurrency == 0 || concurrency > Semaphore::MAX_PERMITS {
+        return Err("Invalid bulk lookup concurrency".into());
+    }
     {
         let mut state = data.bulk_state.lock().await;
         state.paused = false;
@@ -68,47 +91,16 @@ pub async fn bulk_whois_lookup<R: Runtime>(
         let domain_timeout = per_domain_timeout;
 
         tasks.push(tokio::spawn(async move {
-            {
-                let state = bulk_state.lock().await;
-                if state.stopped {
+            let _permit = match admit_lookup(&sem, &bulk_state).await {
+                Ok(permit) => permit,
+                Err(error) => {
                     return BulkResult {
                         domain,
                         data: None,
-                        error: Some("Stopped".into()),
+                        error: Some(error.into()),
                         status: "error".into(),
                         params: None,
                     };
-                }
-            }
-
-            loop {
-                let state = bulk_state.lock().await;
-                if state.stopped {
-                    return BulkResult {
-                        domain,
-                        data: None,
-                        error: Some("Stopped".into()),
-                        status: "error".into(),
-                        params: None,
-                    };
-                }
-                if !state.paused {
-                    break;
-                }
-                drop(state);
-                tokio::time::sleep(tokio::time::Duration::from_millis(200)).await;
-            }
-
-            let _permit = match sem.acquire().await {
-                Ok(p) => p,
-                Err(_) => {
-                    return BulkResult {
-                        domain,
-                        data: None,
-                        error: Some("Semaphore closed".into()),
-                        status: "error".into(),
-                        params: None,
-                    }
                 }
             };
 
@@ -236,4 +228,49 @@ pub async fn bulk_whois_export(
     path: String,
 ) -> Result<(), String> {
     export_results(&results, &options, &path)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{future::poll_fn, task::Poll};
+    use tokio::time::{timeout, Duration};
+
+    #[tokio::test]
+    async fn queued_lookup_rechecks_stop_after_slot_becomes_available() {
+        let semaphore = Semaphore::new(1);
+        let occupied = semaphore.acquire().await.unwrap();
+        let state = Mutex::new(BulkLookupState {
+            paused: false,
+            stopped: false,
+        });
+        let mut waiting = std::pin::pin!(admit_lookup(&semaphore, &state));
+        poll_fn(|cx| {
+            assert!(std::future::Future::poll(waiting.as_mut(), cx).is_pending());
+            Poll::Ready(())
+        })
+        .await;
+        state.lock().await.stopped = true;
+        drop(occupied);
+        assert!(matches!(waiting.await, Err("Stopped")));
+        assert_eq!(semaphore.available_permits(), 1);
+    }
+
+    #[tokio::test]
+    async fn paused_lookup_does_not_start_until_resumed() {
+        let semaphore = Semaphore::new(1);
+        let state = Mutex::new(BulkLookupState {
+            paused: true,
+            stopped: false,
+        });
+        let mut waiting = std::pin::pin!(admit_lookup(&semaphore, &state));
+        assert!(timeout(Duration::from_millis(10), &mut waiting)
+            .await
+            .is_err());
+        state.lock().await.paused = false;
+        assert!(timeout(Duration::from_secs(2), waiting)
+            .await
+            .unwrap()
+            .is_ok());
+    }
 }
