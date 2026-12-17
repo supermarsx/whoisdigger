@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - master
+      - diagnostics/current-input-file-selection
     tags:
       - '*'
   pull_request:
