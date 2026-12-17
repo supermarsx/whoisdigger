@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main
-      - master
+      - diagnostics/file-watcher-ownership-verified
     tags:
       - '*'
   pull_request:
