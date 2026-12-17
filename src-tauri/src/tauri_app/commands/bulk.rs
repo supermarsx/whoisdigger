@@ -8,12 +8,25 @@ use crate::{
 use futures::future::join_all;
 use rayon::prelude::*;
 use tauri::{Emitter, Runtime};
-use tokio::sync::{Mutex, Semaphore, SemaphorePermit};
+use tokio::sync::{Mutex, OwnedMutexGuard, Semaphore, SemaphorePermit};
 
 use crate::tauri_app::{
     state::{AppState, BulkLookupState},
     support::{domain_status_to_string, BulkProgress},
 };
+
+async fn begin_bulk_run(
+    gate: &Arc<Mutex<()>>,
+    state: &Mutex<BulkLookupState>,
+) -> Result<Arc<OwnedMutexGuard<()>>, &'static str> {
+    let run = Arc::clone(gate)
+        .try_lock_owned()
+        .map_err(|_| "A bulk lookup is already running")?;
+    let mut state = state.lock().await;
+    state.paused = false;
+    state.stopped = false;
+    Ok(Arc::new(run))
+}
 
 // A task waiting for a slot must check the controls after it gets the slot.
 async fn admit_lookup<'a>(
@@ -47,11 +60,7 @@ pub async fn bulk_whois_lookup<R: Runtime>(
     if concurrency == 0 || concurrency > Semaphore::MAX_PERMITS {
         return Err("Invalid bulk lookup concurrency".into());
     }
-    {
-        let mut state = data.bulk_state.lock().await;
-        state.paused = false;
-        state.stopped = false;
-    }
+    let run = begin_bulk_run(&data.bulk_run, &data.bulk_state).await?;
 
     let expanded_domains = if let Some(ref tld_list) = tlds {
         if !tld_list.is_empty() {
@@ -90,7 +99,10 @@ pub async fn bulk_whois_lookup<R: Runtime>(
         let settings = lookup_settings.clone();
         let domain_timeout = per_domain_timeout;
 
+        let run = Arc::clone(&run);
         tasks.push(tokio::spawn(async move {
+            // Keep the run exclusive even if the command is dropped before join_all.
+            let _run = run;
             let _permit = match admit_lookup(&sem, &bulk_state).await {
                 Ok(permit) => permit,
                 Err(error) => {
@@ -235,6 +247,29 @@ mod tests {
     use super::*;
     use std::{future::poll_fn, task::Poll};
     use tokio::time::{timeout, Duration};
+
+    #[tokio::test]
+    async fn overlapping_start_cannot_reset_an_existing_stop() {
+        let gate = Arc::new(Mutex::new(()));
+        let state = Mutex::new(BulkLookupState {
+            paused: false,
+            stopped: false,
+        });
+        let owner = begin_bulk_run(&gate, &state).await.unwrap();
+        let child = Arc::clone(&owner);
+        state.lock().await.stopped = true;
+        drop(owner);
+
+        assert!(matches!(
+            begin_bulk_run(&gate, &state).await,
+            Err("A bulk lookup is already running")
+        ));
+        assert!(state.lock().await.stopped);
+
+        drop(child);
+        let _next = begin_bulk_run(&gate, &state).await.unwrap();
+        assert!(!state.lock().await.stopped);
+    }
 
     #[tokio::test]
     async fn queued_lookup_rechecks_stop_after_slot_becomes_available() {
