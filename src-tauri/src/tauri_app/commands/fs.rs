@@ -135,11 +135,7 @@ pub async fn file_info<R: Runtime>(
 
     let use_si = si.unwrap_or(true);
     let line_count = content.lines().count();
-    let file_preview = if content.len() > 50 {
-        content[..50].to_string()
-    } else {
-        content.clone()
-    };
+    let file_preview = preview_text(&content);
 
     let mtime_ms = epoch_ms_from_metadata(&metadata).unwrap_or(0);
     let mtime_formatted = metadata.modified().ok().map(iso_from_system_time);
@@ -198,4 +194,22 @@ pub async fn convert_file_size(bytes: u64, si: Option<bool>) -> String {
 #[tauri::command]
 pub async fn convert_duration(duration_ms: u64) -> String {
     ms_to_human_time(duration_ms)
+}
+
+fn preview_text(content: &str) -> String {
+    content.chars().take(50).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::preview_text;
+
+    #[test]
+    fn file_preview_keeps_international_text_and_limits_characters() {
+        let start = format!("{}çã界", "a".repeat(49));
+        assert_eq!(preview_text(&start), format!("{}ç", "a".repeat(49)));
+        assert_eq!(preview_text(&"界".repeat(55)), "界".repeat(50));
+        assert_eq!(preview_text("ação.example"), "ação.example");
+        assert_eq!(preview_text(""), "");
+    }
 }
