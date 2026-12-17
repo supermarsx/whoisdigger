@@ -25,6 +25,7 @@ pub struct AppData {
     pub stats_watchers: Mutex<HashMap<u32, StatsWatcher>>,
     pub next_watcher_id: Mutex<u32>,
     pub monitor: AsyncMutex<MonitorState>,
+    pub bulk_run: Arc<AsyncMutex<()>>,
     pub bulk_state: Arc<AsyncMutex<BulkLookupState>>,
     pub proxy_settings: AsyncMutex<ProxySettings>,
     pub proxy_rotation: ProxyRotation,
@@ -40,6 +41,7 @@ impl AppData {
                 worker: None,
                 cancel_token: None,
             }),
+            bulk_run: Arc::new(AsyncMutex::new(())),
             bulk_state: Arc::new(AsyncMutex::new(BulkLookupState {
                 paused: false,
                 stopped: false,
