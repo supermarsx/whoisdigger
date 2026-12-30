@@ -92,6 +92,6 @@
   "overrides": {
     "superagent": "^10.4.2",
     "glob": "^15.0.9",
-    "minimatch": "^11.0.21"
+    "minimatch": "^11.0.31"
   }
 }
